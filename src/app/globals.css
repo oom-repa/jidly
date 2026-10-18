@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #fff8ef;
+  --surface: #ffffff;
+  --surface-2: #fdefe0;
+  --ink: #2b1d14;
+  --muted: #7a6a5e;
+  --line: #ecd9c6;
+  --tomato: #e4572e;
+  --tomato-dark: #c2401c;
+  --basil: #3f8f5a;
+  --basil-soft: #e3f2e7;
+  --butter: #f7c948;
+  --butter-soft: #fff3c4;
+  --danger: #b42318;
+  --danger-soft: #fde8e6;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-tomato: var(--tomato);
+  --color-tomato-dark: var(--tomato-dark);
+  --color-basil: var(--basil);
+  --color-basil-soft: var(--basil-soft);
+  --color-butter: var(--butter);
+  --color-butter-soft: var(--butter-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --font-sans: "Nunito", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --radius-card: 1.25rem;
+}
+
+html {
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01";
+  text-rendering: optimizeLegibility;
+  overscroll-behavior-y: none;
+}
+
+@layer components {
+  .btn,
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-base font-bold transition select-none active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-tomato text-white shadow-[0_6px_0_0_var(--tomato-dark)] hover:brightness-105 active:translate-y-[2px] active:shadow-[0_4px_0_0_var(--tomato-dark)];
+  }
+  .btn-secondary {
+    @apply border-line bg-surface text-ink hover:border-tomato border-2;
+  }
+  .btn-ghost {
+    @apply text-tomato-dark hover:bg-surface-2 bg-transparent;
+  }
+  .btn-sm {
+    @apply px-4 py-2 text-sm;
+  }
+  .card {
+    @apply border-line bg-surface rounded-[var(--radius-card)] border p-4 shadow-[0_2px_0_0_var(--line)];
+  }
+  .input {
+    @apply border-line bg-surface text-ink placeholder:text-muted/70 focus:border-tomato w-full rounded-2xl border-2 px-4 py-3 text-base outline-none;
+  }
+  .chip {
+    @apply border-line bg-surface inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-sm font-semibold;
+  }
+  .label {
+    @apply text-muted mb-1 block text-xs font-extrabold tracking-wide uppercase;
+  }
+  .h1 {
+    @apply text-3xl font-black tracking-tight;
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.animate-pop {
+  animation: pop 0.18s ease-out;
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(228, 87, 46, 0.5);
+  }
+  100% {
+    box-shadow: 0 0 0 18px rgba(228, 87, 46, 0);
+  }
+}
+.listening {
+  animation: pulse-ring 1.2s ease-out infinite;
+}
