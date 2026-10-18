@@ -1,0 +1,293 @@
+-- GENEROVÁNO: npm run seed:gen (zdroj src/data/*.json). Idempotentní.
+-- Katalog surovin (186 položek, z toho 10 základních potravin)
+insert into jidly.ingredient_catalog (name, category, is_staple_default) values
+  ('sůl', 'Základní', true),
+  ('pepř', 'Základní', true),
+  ('cukr', 'Základní', true),
+  ('voda', 'Základní', true),
+  ('olej', 'Základní', true),
+  ('ocet', 'Základní', true),
+  ('hladká mouka', 'Základní', true),
+  ('mletá paprika', 'Základní', true),
+  ('kmín', 'Základní', true),
+  ('sušené oregano', 'Základní', true),
+  ('cibule', 'Zelenina', false),
+  ('česnek', 'Zelenina', false),
+  ('mrkev', 'Zelenina', false),
+  ('brambory', 'Zelenina', false),
+  ('rajčata', 'Zelenina', false),
+  ('paprika', 'Zelenina', false),
+  ('okurka', 'Zelenina', false),
+  ('cuketa', 'Zelenina', false),
+  ('lilek', 'Zelenina', false),
+  ('brokolice', 'Zelenina', false),
+  ('květák', 'Zelenina', false),
+  ('špenát', 'Zelenina', false),
+  ('zelí', 'Zelenina', false),
+  ('kysané zelí', 'Zelenina', false),
+  ('pórek', 'Zelenina', false),
+  ('celer', 'Zelenina', false),
+  ('petržel kořenová', 'Zelenina', false),
+  ('červená řepa', 'Zelenina', false),
+  ('dýně', 'Zelenina', false),
+  ('batáty', 'Zelenina', false),
+  ('kukuřice', 'Zelenina', false),
+  ('hrášek', 'Zelenina', false),
+  ('zelené fazolky', 'Zelenina', false),
+  ('žampiony', 'Zelenina', false),
+  ('ledový salát', 'Zelenina', false),
+  ('rukola', 'Zelenina', false),
+  ('ředkvičky', 'Zelenina', false),
+  ('chřest', 'Zelenina', false),
+  ('avokádo', 'Zelenina', false),
+  ('jarní cibulka', 'Zelenina', false),
+  ('chilli paprička', 'Zelenina', false),
+  ('zázvor', 'Zelenina', false),
+  ('jablka', 'Ovoce', false),
+  ('banány', 'Ovoce', false),
+  ('citron', 'Ovoce', false),
+  ('limetka', 'Ovoce', false),
+  ('pomeranč', 'Ovoce', false),
+  ('jahody', 'Ovoce', false),
+  ('borůvky', 'Ovoce', false),
+  ('maliny', 'Ovoce', false),
+  ('hrušky', 'Ovoce', false),
+  ('švestky', 'Ovoce', false),
+  ('hroznové víno', 'Ovoce', false),
+  ('mango', 'Ovoce', false),
+  ('rozinky', 'Ovoce', false),
+  ('sušené meruňky', 'Ovoce', false),
+  ('kuřecí prsa', 'Maso', false),
+  ('kuřecí stehna', 'Maso', false),
+  ('celé kuře', 'Maso', false),
+  ('krůtí prsa', 'Maso', false),
+  ('vepřová krkovice', 'Maso', false),
+  ('vepřová panenka', 'Maso', false),
+  ('vepřový bok', 'Maso', false),
+  ('hovězí zadní', 'Maso', false),
+  ('mleté hovězí', 'Maso', false),
+  ('mleté vepřové', 'Maso', false),
+  ('slanina', 'Maso', false),
+  ('šunka', 'Maso', false),
+  ('klobása', 'Maso', false),
+  ('párky', 'Maso', false),
+  ('kuřecí játra', 'Maso', false),
+  ('jehněčí', 'Maso', false),
+  ('losos', 'Ryby', false),
+  ('treska', 'Ryby', false),
+  ('tuňák v konzervě', 'Ryby', false),
+  ('pstruh', 'Ryby', false),
+  ('krevety', 'Ryby', false),
+  ('sardinky', 'Ryby', false),
+  ('vejce', 'Mléčné a vejce', false),
+  ('mléko', 'Mléčné a vejce', false),
+  ('máslo', 'Mléčné a vejce', false),
+  ('smetana ke šlehání 30%', 'Mléčné a vejce', false),
+  ('smetana na vaření 12%', 'Mléčné a vejce', false),
+  ('zakysaná smetana', 'Mléčné a vejce', false),
+  ('bílý jogurt', 'Mléčné a vejce', false),
+  ('řecký jogurt', 'Mléčné a vejce', false),
+  ('tvaroh', 'Mléčné a vejce', false),
+  ('eidam', 'Mléčné a vejce', false),
+  ('parmazán', 'Mléčné a vejce', false),
+  ('mozzarella', 'Mléčné a vejce', false),
+  ('balkánský sýr', 'Mléčné a vejce', false),
+  ('cottage', 'Mléčné a vejce', false),
+  ('smetanový sýr', 'Mléčné a vejce', false),
+  ('niva', 'Mléčné a vejce', false),
+  ('kefír', 'Mléčné a vejce', false),
+  ('rýže', 'Přílohy a obiloviny', false),
+  ('rýže basmati', 'Přílohy a obiloviny', false),
+  ('rýže arborio', 'Přílohy a obiloviny', false),
+  ('těstoviny', 'Přílohy a obiloviny', false),
+  ('špagety', 'Přílohy a obiloviny', false),
+  ('kuskus', 'Přílohy a obiloviny', false),
+  ('bulgur', 'Přílohy a obiloviny', false),
+  ('quinoa', 'Přílohy a obiloviny', false),
+  ('ovesné vločky', 'Přílohy a obiloviny', false),
+  ('jáhly', 'Přílohy a obiloviny', false),
+  ('pohanka', 'Přílohy a obiloviny', false),
+  ('knedlík', 'Přílohy a obiloviny', false),
+  ('chléb', 'Přílohy a obiloviny', false),
+  ('rohlíky', 'Přílohy a obiloviny', false),
+  ('toustový chléb', 'Přílohy a obiloviny', false),
+  ('tortilly', 'Přílohy a obiloviny', false),
+  ('strouhanka', 'Přílohy a obiloviny', false),
+  ('polohrubá mouka', 'Přílohy a obiloviny', false),
+  ('celozrnná mouka', 'Přílohy a obiloviny', false),
+  ('kukuřičný škrob', 'Přílohy a obiloviny', false),
+  ('listové těsto', 'Přílohy a obiloviny', false),
+  ('čočka', 'Luštěniny', false),
+  ('červená čočka', 'Luštěniny', false),
+  ('cizrna', 'Luštěniny', false),
+  ('fazole', 'Luštěniny', false),
+  ('červené fazole v konzervě', 'Luštěniny', false),
+  ('tofu', 'Luštěniny', false),
+  ('tempeh', 'Luštěniny', false),
+  ('rajčatový protlak', 'Omáčky a konzervy', false),
+  ('loupaná rajčata v konzervě', 'Omáčky a konzervy', false),
+  ('passata', 'Omáčky a konzervy', false),
+  ('kečup', 'Omáčky a konzervy', false),
+  ('hořčice', 'Omáčky a konzervy', false),
+  ('majonéza', 'Omáčky a konzervy', false),
+  ('sójová omáčka', 'Omáčky a konzervy', false),
+  ('kokosové mléko', 'Omáčky a konzervy', false),
+  ('vývar (kostka)', 'Omáčky a konzervy', false),
+  ('olivy', 'Omáčky a konzervy', false),
+  ('kapary', 'Omáčky a konzervy', false),
+  ('nakládané okurky', 'Omáčky a konzervy', false),
+  ('pesto', 'Omáčky a konzervy', false),
+  ('arašídové máslo', 'Omáčky a konzervy', false),
+  ('med', 'Omáčky a konzervy', false),
+  ('javorový sirup', 'Omáčky a konzervy', false),
+  ('olivový olej', 'Omáčky a konzervy', false),
+  ('balzamikový ocet', 'Omáčky a konzervy', false),
+  ('bazalka', 'Bylinky a koření', false),
+  ('petrželka', 'Bylinky a koření', false),
+  ('pažitka', 'Bylinky a koření', false),
+  ('kopr', 'Bylinky a koření', false),
+  ('tymián', 'Bylinky a koření', false),
+  ('rozmarýn', 'Bylinky a koření', false),
+  ('bobkový list', 'Bylinky a koření', false),
+  ('kari koření', 'Bylinky a koření', false),
+  ('kurkuma', 'Bylinky a koření', false),
+  ('skořice', 'Bylinky a koření', false),
+  ('vanilkový cukr', 'Bylinky a koření', false),
+  ('chilli vločky', 'Bylinky a koření', false),
+  ('uzená paprika', 'Bylinky a koření', false),
+  ('muškátový oříšek', 'Bylinky a koření', false),
+  ('nové koření', 'Bylinky a koření', false),
+  ('koriandr', 'Bylinky a koření', false),
+  ('majoránka', 'Bylinky a koření', false),
+  ('vlašské ořechy', 'Ořechy a semínka', false),
+  ('mandle', 'Ořechy a semínka', false),
+  ('lískové ořechy', 'Ořechy a semínka', false),
+  ('kešu', 'Ořechy a semínka', false),
+  ('slunečnicová semínka', 'Ořechy a semínka', false),
+  ('sezam', 'Ořechy a semínka', false),
+  ('chia semínka', 'Ořechy a semínka', false),
+  ('lněné semínko', 'Ořechy a semínka', false),
+  ('hořká čokoláda', 'Pečení a sladké', false),
+  ('kakao', 'Pečení a sladké', false),
+  ('prášek do pečiva', 'Pečení a sladké', false),
+  ('jedlá soda', 'Pečení a sladké', false),
+  ('droždí', 'Pečení a sladké', false),
+  ('moučkový cukr', 'Pečení a sladké', false),
+  ('třtinový cukr', 'Pečení a sladké', false),
+  ('kokos strouhaný', 'Pečení a sladké', false),
+  ('mák', 'Pečení a sladké', false),
+  ('piškoty', 'Pečení a sladké', false),
+  ('želatina', 'Pečení a sladké', false),
+  ('marmeláda', 'Pečení a sladké', false),
+  ('bílé víno', 'Ostatní', false),
+  ('červené víno', 'Ostatní', false),
+  ('pivo', 'Ostatní', false),
+  ('nudle rýžové', 'Ostatní', false),
+  ('sádlo', 'Ostatní', false),
+  ('kokosový olej', 'Ostatní', false),
+  ('mléko rostlinné', 'Ostatní', false),
+  ('polévkové nudle', 'Ostatní', false)
+on conflict (name) do update set category = excluded.category, is_staple_default = excluded.is_staple_default;
+
+-- Ukázkové recepty (user_id null = veřejné, jen ke čtení)
+insert into jidly.recipes (id, user_id, title, description, servings, time_min, kcal_estimate, source)
+values ('00000000-0000-4000-8000-000000000001', null, 'Rajčatové těstoviny s česnekem', 'Rychlá klasika z toho, co je skoro vždy doma.', 2, 25, 520, 'manual')
+on conflict (id) do nothing;
+delete from jidly.recipe_ingredients where recipe_id = '00000000-0000-4000-8000-000000000001';
+delete from jidly.recipe_steps where recipe_id = '00000000-0000-4000-8000-000000000001';
+insert into jidly.recipe_ingredients (recipe_id, position, name, amount, unit) values
+  ('00000000-0000-4000-8000-000000000001', 0, 'špagety', 200, 'g'),
+  ('00000000-0000-4000-8000-000000000001', 1, 'loupaná rajčata v konzervě', 400, 'g'),
+  ('00000000-0000-4000-8000-000000000001', 2, 'česnek', 3, 'stroužky'),
+  ('00000000-0000-4000-8000-000000000001', 3, 'cibule', 1, 'ks'),
+  ('00000000-0000-4000-8000-000000000001', 4, 'olivový olej', 2, 'lžíce'),
+  ('00000000-0000-4000-8000-000000000001', 5, 'parmazán', 30, 'g'),
+  ('00000000-0000-4000-8000-000000000001', 6, 'bazalka', 1, 'hrst');
+insert into jidly.recipe_steps (recipe_id, position, text, timer_seconds) values
+  ('00000000-0000-4000-8000-000000000001', 0, 'Dejte vařit osolenou vodu na těstoviny.', null),
+  ('00000000-0000-4000-8000-000000000001', 1, 'Cibuli a česnek nakrájejte nadrobno a na olivovém oleji je 3 minuty restujte.', 180),
+  ('00000000-0000-4000-8000-000000000001', 2, 'Přidejte rajčata, rozmačkejte je vařečkou, osolte, opepřete a vařte 10 minut.', 600),
+  ('00000000-0000-4000-8000-000000000001', 3, 'Špagety uvařte podle návodu, obvykle 9 minut, a slijte.', 540),
+  ('00000000-0000-4000-8000-000000000001', 4, 'Těstoviny promíchejte s omáčkou, podávejte s parmazánem a bazalkou.', null);
+
+insert into jidly.recipes (id, user_id, title, description, servings, time_min, kcal_estimate, source)
+values ('00000000-0000-4000-8000-000000000002', null, 'Kuřecí kari s rýží', 'Krémové kari z kokosového mléka, hotové do půl hodiny.', 4, 35, 610, 'manual')
+on conflict (id) do nothing;
+delete from jidly.recipe_ingredients where recipe_id = '00000000-0000-4000-8000-000000000002';
+delete from jidly.recipe_steps where recipe_id = '00000000-0000-4000-8000-000000000002';
+insert into jidly.recipe_ingredients (recipe_id, position, name, amount, unit) values
+  ('00000000-0000-4000-8000-000000000002', 0, 'kuřecí prsa', 500, 'g'),
+  ('00000000-0000-4000-8000-000000000002', 1, 'kokosové mléko', 400, 'ml'),
+  ('00000000-0000-4000-8000-000000000002', 2, 'cibule', 1, 'ks'),
+  ('00000000-0000-4000-8000-000000000002', 3, 'česnek', 2, 'stroužky'),
+  ('00000000-0000-4000-8000-000000000002', 4, 'zázvor', 2, 'cm'),
+  ('00000000-0000-4000-8000-000000000002', 5, 'kari koření', 2, 'lžíce'),
+  ('00000000-0000-4000-8000-000000000002', 6, 'paprika', 1, 'ks'),
+  ('00000000-0000-4000-8000-000000000002', 7, 'rýže basmati', 300, 'g'),
+  ('00000000-0000-4000-8000-000000000002', 8, 'olej', 2, 'lžíce');
+insert into jidly.recipe_steps (recipe_id, position, text, timer_seconds) values
+  ('00000000-0000-4000-8000-000000000002', 0, 'Rýži propláchněte a dejte vařit podle návodu, asi 12 minut.', 720),
+  ('00000000-0000-4000-8000-000000000002', 1, 'Kuře nakrájejte na kostky, osolte a na oleji zprudka opečte dozlatova.', null),
+  ('00000000-0000-4000-8000-000000000002', 2, 'Přidejte nakrájenou cibuli, česnek, zázvor a papriku, restujte 4 minuty.', 240),
+  ('00000000-0000-4000-8000-000000000002', 3, 'Zasypte kari kořením, krátce orestujte a zalijte kokosovým mlékem.', null),
+  ('00000000-0000-4000-8000-000000000002', 4, 'Vařte na mírném ohni 15 minut, dochuťte solí a podávejte s rýží.', 900);
+
+insert into jidly.recipes (id, user_id, title, description, servings, time_min, kcal_estimate, source)
+values ('00000000-0000-4000-8000-000000000003', null, 'Čočková polévka', 'Sytá polévka z červené čočky, vegetariánská a levná.', 4, 30, 320, 'manual')
+on conflict (id) do nothing;
+delete from jidly.recipe_ingredients where recipe_id = '00000000-0000-4000-8000-000000000003';
+delete from jidly.recipe_steps where recipe_id = '00000000-0000-4000-8000-000000000003';
+insert into jidly.recipe_ingredients (recipe_id, position, name, amount, unit) values
+  ('00000000-0000-4000-8000-000000000003', 0, 'červená čočka', 250, 'g'),
+  ('00000000-0000-4000-8000-000000000003', 1, 'mrkev', 2, 'ks'),
+  ('00000000-0000-4000-8000-000000000003', 2, 'cibule', 1, 'ks'),
+  ('00000000-0000-4000-8000-000000000003', 3, 'česnek', 2, 'stroužky'),
+  ('00000000-0000-4000-8000-000000000003', 4, 'rajčatový protlak', 2, 'lžíce'),
+  ('00000000-0000-4000-8000-000000000003', 5, 'vývar (kostka)', 1, 'ks'),
+  ('00000000-0000-4000-8000-000000000003', 6, 'kmín', 1, 'lžička'),
+  ('00000000-0000-4000-8000-000000000003', 7, 'olej', 2, 'lžíce'),
+  ('00000000-0000-4000-8000-000000000003', 8, 'citron', 0.5, 'ks');
+insert into jidly.recipe_steps (recipe_id, position, text, timer_seconds) values
+  ('00000000-0000-4000-8000-000000000003', 0, 'Cibuli, česnek a mrkev nakrájejte nadrobno a na oleji 5 minut restujte.', 300),
+  ('00000000-0000-4000-8000-000000000003', 1, 'Přidejte protlak, kmín a propláchnutou čočku, zalijte 1,2 l vody a přidejte kostku vývaru.', null),
+  ('00000000-0000-4000-8000-000000000003', 2, 'Vařte 20 minut, dokud se čočka nerozvaří.', 1200),
+  ('00000000-0000-4000-8000-000000000003', 3, 'Dochuťte solí, pepřem a citronovou šťávou. Podle chuti rozmixujte.', null);
+
+insert into jidly.recipes (id, user_id, title, description, servings, time_min, kcal_estimate, source)
+values ('00000000-0000-4000-8000-000000000004', null, 'Zapečené brambory s brokolicí a sýrem', 'Jedno-pekáčová večeře bez masa.', 4, 50, 480, 'manual')
+on conflict (id) do nothing;
+delete from jidly.recipe_ingredients where recipe_id = '00000000-0000-4000-8000-000000000004';
+delete from jidly.recipe_steps where recipe_id = '00000000-0000-4000-8000-000000000004';
+insert into jidly.recipe_ingredients (recipe_id, position, name, amount, unit) values
+  ('00000000-0000-4000-8000-000000000004', 0, 'brambory', 1, 'kg'),
+  ('00000000-0000-4000-8000-000000000004', 1, 'brokolice', 1, 'ks'),
+  ('00000000-0000-4000-8000-000000000004', 2, 'eidam', 150, 'g'),
+  ('00000000-0000-4000-8000-000000000004', 3, 'smetana na vaření 12%', 250, 'ml'),
+  ('00000000-0000-4000-8000-000000000004', 4, 'vejce', 2, 'ks'),
+  ('00000000-0000-4000-8000-000000000004', 5, 'česnek', 2, 'stroužky'),
+  ('00000000-0000-4000-8000-000000000004', 6, 'muškátový oříšek', 1, 'špetka');
+insert into jidly.recipe_steps (recipe_id, position, text, timer_seconds) values
+  ('00000000-0000-4000-8000-000000000004', 0, 'Troubu předehřejte na 200 °C. Brambory oloupejte a nakrájejte na tenké plátky.', null),
+  ('00000000-0000-4000-8000-000000000004', 1, 'Brokolici rozeberte na růžičky a 3 minuty blanšírujte ve vroucí osolené vodě.', 180),
+  ('00000000-0000-4000-8000-000000000004', 2, 'Smetanu rozšlehejte s vejci, prolisovaným česnekem, solí, pepřem a muškátovým oříškem.', null),
+  ('00000000-0000-4000-8000-000000000004', 3, 'Do pekáče vrstvěte brambory a brokolici, zalijte směsí a posypte sýrem.', null),
+  ('00000000-0000-4000-8000-000000000004', 4, 'Pečte 35 minut dozlatova.', 2100);
+
+insert into jidly.recipes (id, user_id, title, description, servings, time_min, kcal_estimate, source)
+values ('00000000-0000-4000-8000-000000000005', null, 'Ovesná kaše s jablky a skořicí', 'Teplá sladká snídaně nebo lehká večeře.', 2, 15, 390, 'manual')
+on conflict (id) do nothing;
+delete from jidly.recipe_ingredients where recipe_id = '00000000-0000-4000-8000-000000000005';
+delete from jidly.recipe_steps where recipe_id = '00000000-0000-4000-8000-000000000005';
+insert into jidly.recipe_ingredients (recipe_id, position, name, amount, unit) values
+  ('00000000-0000-4000-8000-000000000005', 0, 'ovesné vločky', 100, 'g'),
+  ('00000000-0000-4000-8000-000000000005', 1, 'mléko', 400, 'ml'),
+  ('00000000-0000-4000-8000-000000000005', 2, 'jablka', 1, 'ks'),
+  ('00000000-0000-4000-8000-000000000005', 3, 'med', 1, 'lžíce'),
+  ('00000000-0000-4000-8000-000000000005', 4, 'skořice', 1, 'lžička'),
+  ('00000000-0000-4000-8000-000000000005', 5, 'vlašské ořechy', 20, 'g');
+insert into jidly.recipe_steps (recipe_id, position, text, timer_seconds) values
+  ('00000000-0000-4000-8000-000000000005', 0, 'Vločky zalijte mlékem, přidejte špetku soli a přiveďte k varu.', null),
+  ('00000000-0000-4000-8000-000000000005', 1, 'Vařte na mírném ohni 5 minut za občasného míchání.', 300),
+  ('00000000-0000-4000-8000-000000000005', 2, 'Jablko nastrouhejte, vmíchejte do kaše se skořicí a medem.', null),
+  ('00000000-0000-4000-8000-000000000005', 3, 'Podávejte posypané nasekanými ořechy.', null);
+
