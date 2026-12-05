@@ -12,7 +12,7 @@ type Ctx = { repo: Repo; user: User | null; signOut: () => Promise<void> };
 
 async function signOut() {
   await authClient.signOut();
-  window.location.href = "/auth/sign-in"; // plné načtení zahodí stav přihlášeného uživatele
+  window.location.replace("/auth/sign-in"); // plné načtení zahodí stav přihlášeného uživatele
 }
 
 const RepoContext = createContext<Ctx>({ repo: actions, user: null, signOut });
