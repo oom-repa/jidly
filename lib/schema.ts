@@ -1,0 +1,56 @@
+import { boolean, integer, jsonb, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import type { Lightening, RecipeSource } from "./types";
+
+// Zrcadlí migrations/*.sql – tabulky se zakládají migracemi, ne Drizzlem.
+
+export const userSettings = pgTable("user_settings", {
+  userId: text("user_id").primaryKey(),
+  staplesInitialized: boolean("staples_initialized").notNull().default(false),
+});
+
+export const pantryItems = pgTable("pantry_items", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").notNull(),
+  name: text("name").notNull(),
+  isStaple: boolean("is_staple").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
+});
+
+export const recipes = pgTable("recipes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id"),
+  title: text("title").notNull(),
+  description: text("description"),
+  servings: integer("servings").notNull().default(4),
+  timeMin: integer("time_min"),
+  kcalEstimate: integer("kcal_estimate"),
+  source: text("source").$type<RecipeSource>().notNull().default("manual"),
+  isFavorite: boolean("is_favorite").notNull().default(false),
+  lightening: jsonb("lightening").$type<Lightening>(),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
+});
+
+export const recipeIngredients = pgTable("recipe_ingredients", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  recipeId: uuid("recipe_id").notNull(),
+  position: integer("position").notNull(),
+  name: text("name").notNull(),
+  amount: numeric("amount", { mode: "number" }),
+  unit: text("unit"),
+});
+
+export const recipeSteps = pgTable("recipe_steps", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  recipeId: uuid("recipe_id").notNull(),
+  position: integer("position").notNull(),
+  text: text("text").notNull(),
+  timerSeconds: integer("timer_seconds"),
+});
+
+export const shoppingList = pgTable("shopping_list", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").notNull(),
+  name: text("name").notNull(),
+  checked: boolean("checked").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
+});

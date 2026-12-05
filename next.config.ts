@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // standalone jen pro Docker image (Vercel i `next start` používají výchozí výstup)
-  output: process.env.NEXT_OUTPUT_STANDALONE === "1" ? "standalone" : undefined,
+  // Samostatný server pro Docker (záložní cesta mimo Vercel).
+  output: "standalone",
   turbopack: {
     rules: {
       "*.css": {

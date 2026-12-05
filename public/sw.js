@@ -1,5 +1,5 @@
-/* Jídly service worker: offline app shell, API a Supabase vždy ze sítě. */
-const CACHE = "jidly-v1";
+/* Jídly service worker: offline app shell; API a přihlášení vždy ze sítě. */
+const CACHE = "jidly-v2";
 const PRECACHE = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {

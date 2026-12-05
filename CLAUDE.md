@@ -1,15 +1,18 @@
-# Jidly — konvence pro coding agenta
+# Jídly — konvence pro coding agenta
 
-Zadání: `docs/agent-prompt.md` (zdroj: Trello karta). Dodávej kompletní, funkční flow; „Hotovo, když" = akceptační testy.
+Zadání: Trello karta https://trello.com/c/v2mfPxhG (původní prompt + komentář „Nasazení a úprava promptu“ + doplnění k Vercelu). Postup nasazení: `PLAYBOOK.md` v `oom-repa/factory`.
 
 ## Stack (neměnit, nepřidávat služby)
-Next.js App Router + TypeScript + Tailwind, PWA. Supabase (Postgres, Auth e-mail+heslo, RLS). Anthropic API jen přes `src/app/api/llm/*` route (klíč nikdy na klientu), výstup JSON validovaný zodem. Dockerfile + běh na Vercelu bez úprav. UI česky.
+Next.js 16 App Router + TypeScript + Tailwind 4, mobile-first PWA. Neon Postgres (projekt `jidly`, Frankfurt) + Drizzle (jen query builder), Neon Auth (Managed Better Auth, e-mail + heslo). Anthropic API jen přes `app/api/llm/*` (klíč nikdy na klientu), odpověď se streamuje a JSON validuje zodem na klientu. Web Speech API v prohlížeči. Hosting Vercel (`fra1`), `Dockerfile` jako záložní cesta. UI česky. Žádný Supabase.
 
-## Sdílená databáze
-Jeden Supabase projekt je sdílený mezi více aplikacemi. Tato appka používá **výhradně schéma `jidly`** (`create schema if not exists jidly`). Žádné tabulky v `public`. V supabase-js klientech nastav `db: { schema: 'jidly' }`. RLS na každé tabulce (`auth.uid() = user_id`). Migrace v `supabase/migrations/`, seed v `supabase/seed.sql` — idempotentní (`if not exists`, `on conflict do nothing`). Po přidání schématu je potřeba ho zařadit do Supabase „Exposed schemas" (API settings) — poznamenat v README.
+## Data a oprávnění
+- Migrace ručně v `migrations/NNN_*.sql`, runner `scripts/migrate.mjs` (na Vercelu při produkčním buildu). **Nasazenou migraci needitovat**, změna = nový soubor. `lib/schema.ts` zrcadlí migrace.
+- Uživatelé jsou v `neon_auth`; v tabulkách jen `user_id text`. RLS se nepoužívá: každá server action v `app/actions.ts` volá `requireUser()` a filtruje podle `user_id`.
+- Recepty s `user_id NULL` jsou ukázky ze `seed.sql` (všichni čtou, nikdo nemění).
+- Katalog surovin pro našeptávač je v `data/ingredients.json`.
 
 ## Env
-`.env.example`: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY. Model: `claude-haiku-5-5` (levné), výstup `max_tokens` střídmě.
+`.env.example`: `DATABASE_URL`, `NEON_AUTH_BASE_URL`, `ANTHROPIC_API_KEY` (volitelně `ANTHROPIC_MODEL`). Repo je veřejné: žádné tajné hodnoty ani hesla testovacích účtů.
 
 ## Kvalita
-`npm run lint && npm run typecheck && npm run build` musí projít; CI v `.github/workflows/ci.yml`. Playwright testy pro scénáře 1–2 s mockovanou LLM route. Commity malé, česky nebo anglicky, bez nepodstatných změn.
+`npm test` (node --test, čisté moduly s relativními importy `.ts`), `npm run lint`, `npx tsc --noEmit`, `npm run build` musí projít. Commity malé, do `master`.

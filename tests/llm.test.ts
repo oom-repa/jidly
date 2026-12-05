@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { parseStreamed } from "../lib/llm/client.ts";
+import { normalizeLighten, normalizeSuggest } from "../lib/llm/normalize.ts";
+import { LightenResponseSchema, SuggestResponseSchema } from "../lib/llm/schemas.ts";
+import { STREAM_ERROR } from "../lib/llm/stream-protocol.ts";
+
+const recipe = {
+  title: "Bramboračka",
+  description: "Hřeje.",
+  time_min: 44.6,
+  servings: 0,
+  kcal_per_serving: 312.4,
+  ingredients: [
+    { name: "brambory", amount: 500, unit: "g", have: true },
+    { name: "houby", amount: 30, unit: "g", have: false },
+  ],
+  steps: [
+    { text: "Vař 20 minut.", timer_seconds: 1200 },
+    { text: "Osol.", timer_seconds: 0 },
+  ],
+};
+
+test("Co uvařím: streamovaný JSON se složí, zvaliduje a uhladí", () => {
+  const text = JSON.stringify({ recipes: Array(7).fill(recipe) });
+  const result = normalizeSuggest(parseStreamed(text, SuggestResponseSchema), 4);
+  assert.equal(result.recipes.length, 5);
+  const [r] = result.recipes;
+  assert.equal(r.servings, 4);
+  assert.equal(r.time_min, 45);
+  assert.equal(r.kcal_per_serving, 312);
+  assert.deepEqual(r.steps.map((s) => s.timer_seconds), [1200, null]);
+  assert.deepEqual(r.ingredients.filter((i) => !i.have).map((i) => i.name), ["houby"]);
+});
+
+test("chyba uprostřed streamu se ukáže uživateli", () => {
+  assert.throws(() => parseStreamed(`{"recipes": [${STREAM_ERROR}overloaded`, SuggestResponseSchema), /overloaded/);
+});
+
+test("nevalidní odpověď modelu neprojde", () => {
+  assert.throws(() => parseStreamed(JSON.stringify({ recipes: [{ title: 1 }] }), SuggestResponseSchema), /kontrolou/);
+});
+
+test("Odlehči: náhrady a ušetřené kcal", () => {
+  const raw = {
+    title: "Kuře na smetaně",
+    servings: 4,
+    time_min: null,
+    original: { ingredients: [{ name: "šlehačka 30%", amount: 250, unit: "ml" }], kcal_per_serving: 820.2 },
+    lightened: {
+      ingredients: [{ name: "smetana 12%", amount: 250, unit: "ml" }],
+      steps: [{ text: "Vař 10 minut.", timer_seconds: 600.4 }],
+      kcal_per_serving: 610.7,
+    },
+    substitutions: [{ original: "250 ml šlehačky 30%", replacement: "250 ml smetany 12%", kcal_saved_per_serving: 110.6, note: "Řidší omáčka." }],
+    total_kcal_saved_per_serving: 209.5,
+  };
+  const result = normalizeLighten(parseStreamed(JSON.stringify(raw), LightenResponseSchema));
+  assert.equal(result.original.kcal_per_serving, 820);
+  assert.equal(result.lightened.kcal_per_serving, 611);
+  assert.equal(result.lightened.steps[0].timer_seconds, 600);
+  assert.equal(result.substitutions[0].kcal_saved_per_serving, 111);
+  assert.equal(result.total_kcal_saved_per_serving, 210);
+});
