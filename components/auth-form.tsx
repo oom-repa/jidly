@@ -50,14 +50,14 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         )}
         <label>
           <span className="label">E-mail</span>
-          <input name="email" type="email" required autoComplete="email" className="input" />
+          <input name="email" type={mode === "sign-up" ? "email" : "text"} inputMode="email" required autoComplete="email" className="input" />
         </label>
         <label>
           <span className="label">Heslo (aspoň 8 znaků)</span>
           <input
             name="password"
             type="password"
-            minLength={8}
+            minLength={mode === "sign-up" ? 8 : undefined}
             required
             autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
             className="input"
@@ -74,6 +74,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         <Link href={mode === "sign-up" ? "/auth/sign-in" : "/auth/sign-up"} className="text-muted text-center text-sm">
           {mode === "sign-up" ? "Už mám účet – přihlásit" : "Nemám účet – registrace"}
         </Link>
+        {mode === "sign-in" && <p className="text-muted text-center text-xs">Vyzkoušení: jméno demo, heslo demo</p>}
       </form>
     </main>
   );
