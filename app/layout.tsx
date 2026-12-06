@@ -5,6 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { PwaRegister } from "@/components/PwaRegister";
 import { ToastProvider } from "@/components/Toast";
 import { currentUser } from "@/lib/auth";
+import { ensureDemoData } from "@/lib/demo-data";
 
 export const metadata: Metadata = {
   title: { default: "Jídly", template: "%s · Jídly" },
@@ -24,6 +25,8 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
+  // Stránky si data načítají až v prohlížeči, takže ukázková data stačí založit tady.
+  if (user) await ensureDemoData(user.id);
   return (
     <html lang="cs">
       <body>

@@ -6,6 +6,8 @@ Mobilní webová appka (PWA) se třemi funkcemi: **Co uvařím** (zadáš, co m�
 
 Vyzkoušení: na přihlašovací stránce stačí jméno `demo` a heslo `demo`; server je přeloží na demo účet `demo@jidly-demo.cz` a jeho heslo bere z env `DEMO_PASSWORD` (`lib/demo-account.ts`).
 
+Každý uživatel, který ještě nemá vlastní recepty, dostane po přihlášení jednou ukázková data (3 recepty, spíž, nákupní seznam; `lib/demo-data.ts`, značka v tabulce `demo_seeded`).
+
 ## Struktura
 
 - `app/` – stránky (`spiz`, `co-uvarim`, `odlehci`, `kucharka`, `nakup`, `varit/[id]`), server actions `app/actions.ts` (veškerá práce s daty, vždy jen data přihlášeného uživatele), `app/api/llm/*` (volání Claude), `app/api/health`
