@@ -1,12 +1,55 @@
 # Jídly – kuchařka naruby
 
-Mobilní webová appka (PWA) se třemi funkcemi: **Co uvařím** (zadáš, co máš doma, Claude navrhne 3–5 receptů a vyznačí, co chybí; chybějící jedním klikem do nákupního seznamu), **Odlehči recept** (vložíš vlastní recept, dostaneš týž recept s méně kalorickými náhradami a tabulkou ušetřených kcal) a **režim vaření** (krok po kroku nahlas, hlasové povely „další / zpět / opakuj / ingredience“, časovače, obrazovka nezhasíná). Zadání: [Trello karta](https://trello.com/c/v2mfPxhG).
+Mobilní webová appka (PWA) se třemi funkcemi: **Co uvařím** (zadáš, co máš doma, Claude navrhne 3–5 receptů a vyznačí, co chybí; chybějící jedním klikem do nákupního seznamu), **Odlehči recept** (vložíš vlastní recept, dostaneš týž recept s méně kalorickými náhradami a tabulkou ušetřených kcal) a **režim vaření** (krok po kroku nahlas, hlasové povely „další / zpět / opakuj / ingredience“, časovače, obrazovka nezhasíná).
 
 **Stack:** Next.js 16 (App Router) + TypeScript + Tailwind, Neon Postgres + Drizzle, Neon Auth (e-mail + heslo), Anthropic API (Claude, strukturovaný výstup, streamovaný), Web Speech API + Wake Lock v prohlížeči. Hosting Vercel (`fra1`), `Dockerfile` jako záložní cesta.
 
 Vyzkoušení: na přihlašovací stránce stačí jméno `demo` a heslo `demo`; server je přeloží na demo účet `demo@jidly-demo.cz` a jeho heslo bere z env `DEMO_PASSWORD` (`lib/demo-account.ts`).
 
 Každý uživatel, který ještě nemá vlastní recepty, dostane po přihlášení jednou ukázková data (3 recepty, spíž, nákupní seznam; `lib/demo-data.ts`, značka v tabulce `demo_seeded`).
+
+## Kontext
+
+Co appka řeší a proč. Tahle sekce je zadání pro vývojáře a coding agenty; zbytek README popisuje, co je hotové a jak to spustit.
+
+### Problém
+Kuchařky vycházejí z receptu, ne z toho, co má člověk doma. Kdo otevře lednici, neví, co z toho uvařit; kdo chce jíst lehčeji, nechce měnit oblíbené recepty; a při vaření má špinavé ruce a nemůže posouvat displej.
+
+### Pro koho
+Lidé, kteří vaří doma.
+
+### Co má appka dělat
+- Spíž: seznam „co mám doma“ s našeptávačem běžných surovin. Základní potraviny (sůl, olej, koření…) jsou nastavitelný seznam, který se k dotazům přidává sám.
+- Co uvařím (jádro): ze spíže a předvoleb (porce, čas, typ jídla, dieta) vzniknou 3–5 receptů s ingrediencemi, označením, co chybí, kroky a odhadem kalorií. Recept jde uložit; chybějící suroviny jedním klikem do nákupního seznamu.
+- Odlehči recept: vložím vlastní recept volným textem a dostanu původní a odlehčenou verzi vedle sebe, tabulku náhrad s odhadem ušetřených kalorií a poznámkou k chuti. Kalorie jsou odhady.
+- Režim vaření bez rukou: jeden krok na obrazovku obřím písmem, čtení nahlas, hlasové povely další, zpět, opakuj, ingredience, velká tlačítka jako záloha, displej nezhasíná, časovače u kroků s časem.
+- Moje kuchařka: uložené recepty, hledání, oblíbené.
+- Jednoduchý nákupní seznam se zaškrtáváním.
+
+### Co záměrně není v rozsahu
+- Napojení na obchody a nákupní agenty (další fáze), fotky jídel, komunita a sdílení, přesná výživová databáze, platby, nativní appka.
+
+### Hotovo, když
+1. Naklikám spíž, dostanu recepty s vyznačením, co chybí, a chybějící hodím do nákupního seznamu.
+2. Vložím vlastní recept a dostanu odlehčenou verzi s tabulkou náhrad a ušetřenými kaloriemi.
+3. Spustím režim vaření: čte kroky nahlas, reaguje na „další“, časovač zazvoní, displej nezhasne.
+
+### Kde je potenciál a co má prototyp ověřit
+- „Co uvařím z toho, co mám“ i „přepiš recept na lehčí“ dnes zvládne každý chatbot zdarma a hotové appky existují. Samostatná kuchařka se těžko odliší a vydělává špatně.
+- Hodnota je v propojení: zásoby doma, návrh receptu, co dochází, nákup. Ručně spíž nikdo dlouho nezadává.
+- Živé směry: spíž plněná z účtenek s hlídáním trvanlivosti a rodinné plánování jídel s nákupním seznamem napojeným na obchody s potravinami. Obojí patří spíš k nákupnímu asistentovi než k samostatné kuchařce.
+- Ověřit: dává spojení zásob, návrhu a nákupu víc než obecný chatbot?
+
+### Rizika a hranice
+- Prompty pro recepty jsou ve veřejném repu.
+- Volání AI něco stojí; hlídat limity.
+- Hlasové ovládání a čtení závisí na podpoře v prohlížeči.
+
+### Zásady pro prototyp
+- Řeší se hlavní průchod, ne okrajové stavy. Appka má vypadat jako hotový produkt, uvnitř zůstat jednoduchá.
+- Nemusí být v produkční kvalitě, ale musí jít snadno hlásit a rychle opravovat chyby.
+- Rozhoduje, jestli prototyp ukáže podnikatelský potenciál nápadu.
+- Repo je veřejné: žádná tajemství, v seedu jen vymyšlená data.
 
 ## Struktura
 

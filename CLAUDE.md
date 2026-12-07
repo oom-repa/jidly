@@ -1,6 +1,6 @@
 # Jídly — konvence pro coding agenta
 
-Zadání: Trello karta https://trello.com/c/v2mfPxhG (původní prompt + komentář „Nasazení a úprava promptu“ + doplnění k Vercelu). Postup nasazení: `PLAYBOOK.md` v `oom-repa/factory`.
+Zadání: sekce „Kontext“ v `README.md`. Postup nasazení: `PLAYBOOK.md` v `oom-repa/factory`.
 
 ## Stack (neměnit, nepřidávat služby)
 Next.js 16 App Router + TypeScript + Tailwind 4, mobile-first PWA. Neon Postgres (projekt `jidly`, Frankfurt) + Drizzle (jen query builder), Neon Auth (Managed Better Auth, e-mail + heslo). Anthropic API jen přes `app/api/llm/*` (klíč nikdy na klientu), odpověď se streamuje a JSON validuje zodem na klientu. Web Speech API v prohlížeči. Hosting Vercel (`fra1`), `Dockerfile` jako záložní cesta. UI česky. Žádný Supabase.
