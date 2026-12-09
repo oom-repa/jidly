@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Empty } from "@/components/Empty";
+import { ThumbsRating } from "@/components/Feedback";
 import { IconCart, IconCheck, IconPot } from "@/components/Icons";
 import { PageHeader } from "@/components/PageHeader";
 import { RecipeMeta } from "@/components/RecipeMeta";
@@ -287,6 +288,10 @@ function SuggestedCard({
             <IconCart width={18} height={18} /> {shopped ? "V nákupním seznamu" : `Chybějící do nákupu (${missing.length})`}
           </button>
         )}
+      </div>
+
+      <div className="border-line border-t pt-3">
+        <ThumbsRating topic="recipe_suggestion" subject={r.title} question="Líbí se vám návrh?" reasons />
       </div>
     </article>
   );

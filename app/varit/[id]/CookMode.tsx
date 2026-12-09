@@ -12,10 +12,12 @@ import {
   IconTimer,
   IconX,
 } from "@/components/Icons";
+import { ThumbsRating } from "@/components/Feedback";
 import { useLoad } from "@/hooks/useLoad";
 import { useSpeechRecognition, useSpeechSynthesis, type VoiceCommand } from "@/hooks/useSpeech";
 import { useCountdown } from "@/hooks/useTimer";
 import { useWakeLock } from "@/hooks/useWakeLock";
+import { askedThisVisit, markAsked } from "@/lib/feedback-client";
 import { formatDuration, formatIngredient, humanDuration } from "@/lib/format";
 import { ingredientsForStep } from "@/lib/step-ingredients";
 import { detectTimerSeconds } from "@/lib/timer-detect";
@@ -28,6 +30,8 @@ export function CookMode({ id }: { id: string }) {
   const [showIngredients, setShowIngredients] = useState(false);
   const [voiceOn, setVoiceOn] = useState(true);
   const [ttsOn, setTtsOn] = useState(true);
+  // „Povedlo se?“ po dovaření: nejvýš jednou za návštěvu, jde zavřít.
+  const [askCooked, setAskCooked] = useState<boolean | null>(null);
 
   const steps = useMemo(() => recipe?.steps ?? [], [recipe]);
   const total = steps.length;
@@ -71,11 +75,15 @@ export function CookMode({ id }: { id: string }) {
   const goTo = useCallback(
     (i: number) => {
       const clamped = Math.max(0, Math.min(total + 1, i));
+      if (clamped === total + 1 && askCooked === null) {
+        setAskCooked(!askedThisVisit("cook_done"));
+        markAsked("cook_done");
+      }
       setIndex(clamped);
       setShowIngredients(false);
       speakIndex(clamped);
     },
-    [total, speakIndex],
+    [total, speakIndex, askCooked],
   );
 
   const indexRef = useRef(index);
@@ -313,6 +321,19 @@ export function CookMode({ id }: { id: string }) {
               🍽️
             </p>
             <h1 className="mt-4 text-4xl font-black sm:text-5xl">Dobrou chuť!</h1>
+            {askCooked && (
+              <div className="bg-bg/10 relative mx-auto mt-6 max-w-md rounded-3xl p-4 pr-10 text-left" data-testid="cook-done-question">
+                <button
+                  type="button"
+                  aria-label="Zavřít otázku"
+                  className="text-bg/60 hover:text-bg absolute top-3 right-3"
+                  onClick={() => setAskCooked(false)}
+                >
+                  <IconX width={20} height={20} />
+                </button>
+                <ThumbsRating topic="cook_done" subject={recipe.title} question="Povedlo se?" dark />
+              </div>
+            )}
             <Link href={`/kucharka/${recipe.id}`} className="btn-primary mt-8 px-8 py-4 text-xl">
               Zpět na recept
             </Link>
