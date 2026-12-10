@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { RepoProvider } from "@/lib/repo/provider";
 import { AppShell } from "@/components/AppShell";
+import { FeedbackButton } from "@/components/Feedback";
 import { PwaRegister } from "@/components/PwaRegister";
 import { ToastProvider } from "@/components/Toast";
 import { currentUser } from "@/lib/auth";
@@ -33,6 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <RepoProvider user={user && { id: user.id, email: user.email }}>
           <ToastProvider>
             <AppShell>{children}</AppShell>
+            <FeedbackButton />
           </ToastProvider>
         </RepoProvider>
         <PwaRegister />

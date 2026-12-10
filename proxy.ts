@@ -1,11 +1,11 @@
 import type { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 
-// Celá appka jen pro přihlášené; veřejné jsou jen health a webhook Neon Auth, ověřený podpisem (přihlašovací stránky a /api/auth jsou veřejné samy).
+// Celá appka jen pro přihlášené; veřejné jsou jen health, zpětná vazba (i od nepřihlášených) a webhook Neon Auth, ověřený podpisem (přihlašovací stránky a /api/auth jsou veřejné samy).
 export default function proxy(request: NextRequest) {
   return auth().middleware({
     loginUrl: "/auth/sign-in",
-    publicRoutes: ["/api/health", "/api/neon-auth-webhook"],
+    publicRoutes: ["/api/health", "/api/neon-auth-webhook", "/api/feedback"],
   })(request);
 }
 

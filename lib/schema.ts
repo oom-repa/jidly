@@ -1,4 +1,4 @@
-import { boolean, date, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, integer, jsonb, numeric, pgTable, primaryKey, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import type { Lightening, RecipeSource } from "./types";
 
 // Zrcadlí migrations/*.sql – tabulky se zakládají migracemi, ne Drizzlem.
@@ -69,4 +69,27 @@ export const aiUsage = pgTable(
 export const demoSeeded = pgTable("demo_seeded", {
   userId: text("user_id").primaryKey(),
   seededAt: timestamp("seeded_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
+});
+
+/** Zpětná vazba z appky (migrations/004_feedback.sql). */
+export const feedback = pgTable("feedback", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  kind: text("kind").notNull(),
+  topic: text("topic"),
+  subject: text("subject"),
+  rating: smallint("rating"),
+  reason: text("reason"),
+  message: text("message"),
+  author: text("author"),
+  ref: text("ref"),
+  userId: text("user_id"),
+  userEmail: text("user_email"),
+  pageUrl: text("page_url"),
+  appVersion: text("app_version"),
+  userAgent: text("user_agent"),
+  viewport: text("viewport"),
+  lastError: text("last_error"),
+  pantryCount: integer("pantry_count"),
+  githubIssueUrl: text("github_issue_url"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
 });
