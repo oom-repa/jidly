@@ -7,6 +7,8 @@ import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { requireUser } from "@/lib/auth";
 import { defaultStaples, normalizeName } from "@/lib/catalog";
 import { db } from "@/lib/db";
+import { isDemoEmail } from "@/lib/demo-account";
+import { resetDemoData } from "@/lib/demo-data";
 import { pantryItems, recipeIngredients, recipes, recipeSteps, shoppingList, userSettings } from "@/lib/schema";
 import type { PantryItem, Recipe, RecipeInput, ShoppingItem } from "@/lib/types";
 
@@ -173,4 +175,43 @@ export async function removeShoppingItem(id: string): Promise<void> {
 export async function clearCheckedShopping(): Promise<void> {
   const user = await requireUser();
   await db().delete(shoppingList).where(and(eq(shoppingList.userId, user.id), eq(shoppingList.checked, true)));
+}
+
+// ---------- Smyčka zásob ----------
+
+/** Koupené (odškrtnuté) položky nákupu přesune do spíže. Vrátí počet přesunutých. */
+export async function moveCheckedToPantry(): Promise<number> {
+  const user = await requireUser();
+  const checked = await db()
+    .select()
+    .from(shoppingList)
+    .where(and(eq(shoppingList.userId, user.id), eq(shoppingList.checked, true)));
+  if (!checked.length) return 0;
+  const names = [...new Set(checked.map((s) => normalizeName(s.name)).filter(Boolean))];
+  await db().transaction(async (tx) => {
+    // Unikátní index (user_id, lower(name)): co už ve spíži je, se jen přeskočí.
+    if (names.length) await tx.insert(pantryItems).values(names.map((name) => ({ userId: user.id, name }))).onConflictDoNothing();
+    await tx.delete(shoppingList).where(and(eq(shoppingList.userId, user.id), eq(shoppingList.checked, true)));
+  });
+  return checked.length;
+}
+
+/** Po dovaření: odebere ze spíže, co došlo; volitelně to rovnou dá na nákupní seznam. */
+export async function consumePantryItems(ids: string[], addToShopping: boolean): Promise<void> {
+  const user = await requireUser();
+  if (!ids.length) return;
+  const removed = await db()
+    .delete(pantryItems)
+    .where(and(eq(pantryItems.userId, user.id), inArray(pantryItems.id, ids)))
+    .returning({ name: pantryItems.name });
+  if (addToShopping && removed.length) await addShoppingItems(removed.map((r) => r.name));
+}
+
+// ---------- Demo ----------
+
+/** „Přegenerovat demo data“: jen pro demo účty; smaže jejich data a nahraje výchozí sadu. */
+export async function regenerateDemoData(): Promise<void> {
+  const user = await requireUser();
+  if (!isDemoEmail(user.email)) throw new Error("Přegenerovat jde jen demo účet");
+  await resetDemoData(user.id);
 }

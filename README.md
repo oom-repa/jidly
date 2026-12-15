@@ -4,9 +4,9 @@ Mobilní webová appka (PWA) se třemi funkcemi: **Co uvařím** (zadáš, co m�
 
 **Stack:** Next.js 16 (App Router) + TypeScript + Tailwind, Neon Postgres + Drizzle, Neon Auth (e-mail + heslo), Anthropic API (Claude, strukturovaný výstup, streamovaný), Web Speech API + Wake Lock v prohlížeči. Hosting Vercel (`fra1`), `Dockerfile` jako záložní cesta.
 
-Vyzkoušení: na přihlašovací stránce stačí jméno `demo` a heslo `demo`; server je přeloží na demo účet `demo@jidly-demo.cz` a jeho heslo bere z env `DEMO_PASSWORD` (`lib/demo-account.ts`).
+Vyzkoušení: na přihlašovací stránce tlačítko „Vyzkoušet jako kuchařka Jana“ (jedno kliknutí), ručně jméno `kuchařka Jana` nebo `demo` a heslo `demo`. Server demo jméno přeloží na demo účet `kucharka@jidly-demo.cz` a jeho skutečné heslo odvodí z `DATABASE_URL` (`lib/demo-account.ts`); účet se při prvním přihlášení založí sám, bez registrace. Původní účet `demo@jidly-demo.cz` s heslem z env `DEMO_PASSWORD` zůstává jako záloha.
 
-Každý uživatel, který ještě nemá vlastní recepty, dostane po přihlášení jednou ukázková data (3 recepty, spíž, nákupní seznam; `lib/demo-data.ts`, značka v tabulce `demo_seeded`).
+Každý uživatel, který ještě nemá vlastní recepty, dostane po přihlášení jednou ukázková data (3 recepty, spíž, nákupní seznam; obsah `lib/demo-seed.ts`, datumy relativně k dnešku, zakládání `lib/demo-data.ts`, značka v tabulce `demo_seeded`). Demo účet je umí na stránce „O tomto demu“ tlačítkem „Přegenerovat demo data“ smazat a nahrát znovu. Automatické testy (`tests/`) databázi nepoužívají, takže v demu nic nezanechají.
 
 ## Kontext
 
@@ -50,6 +50,38 @@ Lidé, kteří vaří doma.
 - Nemusí být v produkční kvalitě, ale musí jít snadno hlásit a rychle opravovat chyby.
 - Rozhoduje, jestli prototyp ukáže podnikatelský potenciál nápadu.
 - Repo je veřejné: žádná tajemství, v seedu jen vymyšlená data.
+
+## Demo
+
+Stejný text je v appce na stránce „O tomto demu“ (`/o-demu`, odkaz z úvodní a přihlašovací stránky i po přihlášení).
+
+Jídly jsou kuchařka naruby: místo hledání receptu začnete tím, co máte doma. Appka z toho navrhne jídla, chybějící suroviny dá do nákupního seznamu, umí odlehčit vlastní recept a u plotny vás provede hlasem.
+
+**Role:** jedna, kuchařka (demo účet „kuchařka Jana“). Vidí spíž s pár surovinami, uložené recepty, nákupní seznam a návrhy jídel z toho, co je doma. Každý uživatel vidí jen svá data.
+
+**Co opravdu funguje**
+- Spíž: přidávání a odebírání surovin s našeptávačem, nastavitelné základní potraviny (sůl, olej…).
+- Co uvařím: skutečné návrhy receptů od AI (Claude) podle spíže a předvoleb, s vyznačením, co chybí.
+- Odlehči recept: AI přepíše vložený recept na lehčí a ukáže tabulku náhrad s ušetřenými kaloriemi.
+- Režim vaření: čtení nahlas, hlasové povely „další / zpět / opakuj / ingredience“, časovače, displej nezhasíná.
+- Kuchařka (uložené recepty, hledání, oblíbené) a nákupní seznam se zaškrtáváním.
+- Smyčka zásob: koupené z nákupu jedním klikem do spíže, po dovaření odebrání toho, co došlo.
+- Tlačítko „Přegenerovat demo data“ vrátí demo účet do výchozího stavu.
+
+**Co je simulované nebo zatím chybí**
+- Data v demu jsou vymyšlená: ukázkové recepty, spíž a nákupní seznam se založí samy.
+- Kalorie jsou odhady AI, ne výživová databáze.
+- Nákupní seznam nejde odeslat do obchodu, jen zkopírovat jako text (napojení na obchody zatím chybí).
+- Spíž se neplní z účtenek a nehlídá trvanlivost; zatím chybí.
+- Hlas a čtení nahlas závisí na prohlížeči (nejlépe Chrome; v Safari a Firefoxu hlasové povely nemusí fungovat).
+- Volání AI má denní strop, aby ukázka nic nestála navíc.
+
+**Ukázka za pět minut**
+1. Na úvodní stránce klikněte na „Vyzkoušet jako kuchařka Jana“.
+2. Ve Spíži přidejte pár surovin, pak v „Co uvařím“ nechte navrhnout recepty a chybějící suroviny pošlete do nákupu.
+3. V Nákupu odškrtněte položky a tlačítkem „Do spíže“ je přesuňte domů.
+4. Recept uložte a spusťte „Vařit“: řekněte „další“, spusťte časovač; na konci odeberte ze spíže, co došlo.
+5. V „Odlehči“ vložte vlastní recept a ukažte tabulku náhrad.
 
 ## Struktura
 

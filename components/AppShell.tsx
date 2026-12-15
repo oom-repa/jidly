@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { useRepo } from "@/lib/repo/provider";
 import { IconBook, IconCart, IconFeather, IconPantry, IconPot } from "./Icons";
 
 const NAV = [
@@ -15,13 +16,22 @@ const NAV = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const fullscreen = pathname.startsWith("/varit/") || pathname.startsWith("/auth/");
+  const { user } = useRepo();
+  // Bez přihlášení (úvodní stránka, O tomto demu) a při vaření bez spodní navigace.
+  const fullscreen = !user || pathname.startsWith("/varit/") || pathname.startsWith("/auth/");
 
   if (fullscreen) return <>{children}</>;
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col">
-      <main className="flex-1 px-4 pt-4 pb-28 sm:px-6">
+      <main className="flex-1 px-4 pt-2 pb-28 sm:px-6">
+        {pathname !== "/o-demu" && (
+          <div className="mb-1 flex justify-end">
+            <Link href="/o-demu" className="text-muted text-xs font-bold underline">
+              O tomto demu
+            </Link>
+          </div>
+        )}
         {children}
       </main>
       <nav

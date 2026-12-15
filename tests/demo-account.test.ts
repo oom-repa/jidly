@@ -1,17 +1,37 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEMO_EMAIL, resolveDemoLogin } from "../lib/demo-account.ts";
+import { DEMO_ACCOUNTS, demoPassword, findDemoAccount, isDemoEmail, resolveDemoLogin } from "../lib/demo-account.ts";
 
-const secret = "vymyslene-heslo-pro-test";
+const secret = "vymyslene-tajemstvi-pro-test";
+const [cook] = DEMO_ACCOUNTS;
 
-test("demo / demo se přeloží na demo účet", () => {
-  assert.deepEqual(resolveDemoLogin("demo", "demo", secret), { email: DEMO_EMAIL, password: secret });
-  assert.deepEqual(resolveDemoLogin(" Demo ", "demo", secret), { email: DEMO_EMAIL, password: secret });
+test("demo jméno i alias `demo` s heslem demo se přeloží na demo účet", () => {
+  for (const login of [cook.login, "demo", " Demo ", "KUCHARKA jana", "kuchařka  Jana"]) {
+    const r = resolveDemoLogin(login, "demo", secret);
+    assert.equal(r?.email, cook.email, login);
+    assert.equal(r?.password, demoPassword(cook.email, secret));
+  }
 });
 
-test("ostatní přihlášení a chybějící heslo zůstanou beze změny", () => {
-  assert.deepEqual(resolveDemoLogin("demo", "spatne", secret), { email: "demo", password: "spatne" });
-  assert.deepEqual(resolveDemoLogin("jan@firma.cz", "demo", secret), { email: "jan@firma.cz", password: "demo" });
-  assert.deepEqual(resolveDemoLogin("demo", "demo", undefined), { email: "demo", password: "demo" });
-  assert.deepEqual(resolveDemoLogin("demo", "demo", ""), { email: "demo", password: "demo" });
+test("odvozené heslo je dost dlouhé a stabilní", () => {
+  assert.ok(demoPassword(cook.email, secret).length >= 8);
+  assert.equal(demoPassword(cook.email, secret), demoPassword(cook.email, secret));
+  assert.notEqual(demoPassword(cook.email, secret), demoPassword(cook.email, "jine"));
+});
+
+test("ostatní přihlášení zůstanou beze změny", () => {
+  assert.equal(resolveDemoLogin("demo", "spatne", secret), null);
+  assert.equal(resolveDemoLogin("jan@firma.cz", "demo", secret), null);
+  assert.equal(resolveDemoLogin("demo", "demo", undefined), null);
+  assert.equal(findDemoAccount(""), null);
+});
+
+test("každý demo účet má vlastní e-mail a popis", () => {
+  assert.equal(new Set(DEMO_ACCOUNTS.map((a) => a.email)).size, DEMO_ACCOUNTS.length);
+  for (const a of DEMO_ACCOUNTS) {
+    assert.ok(a.sees.length > 10);
+    assert.ok(isDemoEmail(a.email));
+  }
+  assert.ok(isDemoEmail("demo@jidly-demo.cz"));
+  assert.ok(!isDemoEmail("jan@firma.cz"));
 });

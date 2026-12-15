@@ -13,6 +13,7 @@ import {
   IconX,
 } from "@/components/Icons";
 import { ThumbsRating } from "@/components/Feedback";
+import { UsedUpPanel } from "@/components/UsedUpPanel";
 import { useLoad } from "@/hooks/useLoad";
 import { useSpeechRecognition, useSpeechSynthesis, type VoiceCommand } from "@/hooks/useSpeech";
 import { useCountdown } from "@/hooks/useTimer";
@@ -334,6 +335,7 @@ export function CookMode({ id }: { id: string }) {
                 <ThumbsRating topic="cook_done" subject={recipe.title} question="Povedlo se?" dark />
               </div>
             )}
+            <UsedUpPanel ingredientNames={recipe.ingredients.map((i) => i.name)} />
             <Link href={`/kucharka/${recipe.id}`} className="btn-primary mt-8 px-8 py-4 text-xl">
               Zpět na recept
             </Link>
