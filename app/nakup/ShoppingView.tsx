@@ -4,11 +4,14 @@ import { useState, type FormEvent } from "react";
 import { Empty } from "@/components/Empty";
 import { IconCheck, IconPlus, IconX } from "@/components/Icons";
 import { PageHeader } from "@/components/PageHeader";
+import { useToast } from "@/components/Toast";
 import { useLoad } from "@/hooks/useLoad";
+import { shoppingListText } from "@/lib/pantry-loop";
 
 export function ShoppingView() {
   const { data: items, loading, reload, repo } = useLoad((r) => r.listShopping());
   const [v, setV] = useState("");
+  const toast = useToast();
   const list = items ?? [];
   const open = list.filter((i) => !i.checked);
   const done = list.filter((i) => i.checked);
@@ -27,16 +30,21 @@ export function ShoppingView() {
         title="Nákupní seznam"
         subtitle={open.length ? `${open.length} k nákupu` : "Vše nakoupeno"}
         action={
-          done.length > 0 ? (
+          open.length > 0 ? (
             <button
               type="button"
               className="btn-ghost btn-sm"
+              data-testid="copy-shopping"
               onClick={async () => {
-                await repo?.clearCheckedShopping();
-                await reload();
+                try {
+                  await navigator.clipboard.writeText(shoppingListText(list));
+                  toast("Seznam je zkopírovaný, můžete ho vložit do zprávy nebo e-shopu.");
+                } catch {
+                  toast("Kopírování se nepovedlo", "error");
+                }
               }}
             >
-              Smazat koupené
+              Zkopírovat
             </button>
           ) : undefined
         }
@@ -54,6 +62,36 @@ export function ShoppingView() {
           <IconPlus />
         </button>
       </form>
+
+      {done.length > 0 && (
+        <div className="card bg-basil-soft border-basil/30 mb-4 flex flex-wrap items-center gap-2" data-testid="bought-panel">
+          <p className="flex-1 font-bold">
+            Koupeno {done.length} {done.length === 1 ? "položka" : done.length < 5 ? "položky" : "položek"}
+          </p>
+          <button
+            type="button"
+            className="btn-primary btn-sm"
+            data-testid="move-to-pantry"
+            onClick={async () => {
+              const n = await repo.moveCheckedToPantry();
+              toast(`Do spíže přidáno: ${n}`);
+              await reload();
+            }}
+          >
+            Do spíže
+          </button>
+          <button
+            type="button"
+            className="btn-ghost btn-sm"
+            onClick={async () => {
+              await repo.clearCheckedShopping();
+              await reload();
+            }}
+          >
+            Jen smazat
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <p className="text-muted animate-pulse p-4 text-center">Načítám…</p>
