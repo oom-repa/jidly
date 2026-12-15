@@ -51,6 +51,37 @@ Lidé, kteří vaří doma.
 - Rozhoduje, jestli prototyp ukáže podnikatelský potenciál nápadu.
 - Repo je veřejné: žádná tajemství, v seedu jen vymyšlená data.
 
+## Demo
+
+Stejný text je v appce na stránce „O tomto demu“ (`/o-demu`, odkaz z úvodní a přihlašovací stránky i po přihlášení).
+
+Jídly jsou kuchařka naruby: místo hledání receptu začnete tím, co máte doma. Appka z toho navrhne jídla, chybějící suroviny dá do nákupního seznamu, umí odlehčit vlastní recept a u plotny vás provede hlasem.
+
+**Role:** jedna, kuchařka (demo účet „kuchařka Jana“). Vidí spíž s pár surovinami, uložené recepty, nákupní seznam a návrhy jídel z toho, co je doma. Každý uživatel vidí jen svá data.
+
+**Co opravdu funguje**
+- Spíž: přidávání a odebírání surovin s našeptávačem, nastavitelné základní potraviny (sůl, olej…).
+- Co uvařím: skutečné návrhy receptů od AI (Claude) podle spíže a předvoleb, s vyznačením, co chybí.
+- Odlehči recept: AI přepíše vložený recept na lehčí a ukáže tabulku náhrad s ušetřenými kaloriemi.
+- Režim vaření: čtení nahlas, hlasové povely „další / zpět / opakuj / ingredience“, časovače, displej nezhasíná.
+- Kuchařka (uložené recepty, hledání, oblíbené) a nákupní seznam se zaškrtáváním.
+- Smyčka zásob: koupené z nákupu jedním klikem do spíže, po dovaření odebrání toho, co došlo.
+
+**Co je simulované nebo zatím chybí**
+- Data v demu jsou vymyšlená: ukázkové recepty, spíž a nákupní seznam se založí samy.
+- Kalorie jsou odhady AI, ne výživová databáze.
+- Nákupní seznam nejde odeslat do obchodu, jen zkopírovat jako text (napojení na obchody zatím chybí).
+- Spíž se neplní z účtenek a nehlídá trvanlivost; zatím chybí.
+- Hlas a čtení nahlas závisí na prohlížeči (nejlépe Chrome; v Safari a Firefoxu hlasové povely nemusí fungovat).
+- Volání AI má denní strop, aby ukázka nic nestála navíc.
+
+**Ukázka za pět minut**
+1. Na úvodní stránce klikněte na „Vyzkoušet jako kuchařka Jana“.
+2. Ve Spíži přidejte pár surovin, pak v „Co uvařím“ nechte navrhnout recepty a chybějící suroviny pošlete do nákupu.
+3. V Nákupu odškrtněte položky a tlačítkem „Do spíže“ je přesuňte domů.
+4. Recept uložte a spusťte „Vařit“: řekněte „další“, spusťte časovač; na konci odeberte ze spíže, co došlo.
+5. V „Odlehči“ vložte vlastní recept a ukažte tabulku náhrad.
+
 ## Struktura
 
 - `app/` – stránky (`spiz`, `co-uvarim`, `odlehci`, `kucharka`, `nakup`, `varit/[id]`), server actions `app/actions.ts` (veškerá práce s daty, vždy jen data přihlášeného uživatele), `app/api/llm/*` (volání Claude), `app/api/health`

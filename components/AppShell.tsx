@@ -24,7 +24,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col">
-      <main className="flex-1 px-4 pt-4 pb-28 sm:px-6">
+      <main className="flex-1 px-4 pt-2 pb-28 sm:px-6">
+        {pathname !== "/o-demu" && (
+          <div className="mb-1 flex justify-end">
+            <Link href="/o-demu" className="text-muted text-xs font-bold underline">
+              O tomto demu
+            </Link>
+          </div>
+        )}
         {children}
       </main>
       <nav
