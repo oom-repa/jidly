@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { useRepo } from "@/lib/repo/provider";
 import { IconBook, IconCart, IconFeather, IconPantry, IconPot } from "./Icons";
 
 const NAV = [
@@ -15,7 +16,9 @@ const NAV = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const fullscreen = pathname.startsWith("/varit/") || pathname.startsWith("/auth/");
+  const { user } = useRepo();
+  // Bez přihlášení (úvodní stránka, O tomto demu) a při vaření bez spodní navigace.
+  const fullscreen = !user || pathname.startsWith("/varit/") || pathname.startsWith("/auth/");
 
   if (fullscreen) return <>{children}</>;
 
