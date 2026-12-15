@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { DemoLoginButtons } from "@/components/DemoLogin";
 import { authClient } from "@/lib/auth-client";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD_INPUT } from "@/lib/demo-account-public";
 
 export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   const [error, setError] = useState("");
@@ -40,8 +42,14 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         <h1 className="h1">Jídly</h1>
         <p className="text-muted mt-1">Kuchařka naruby</p>
       </div>
+      {mode === "sign-in" && (
+        <section className="card mb-4 flex flex-col gap-2" aria-label="Vyzkoušet demo">
+          <h2 className="text-xl font-extrabold">Vyzkoušet bez registrace</h2>
+          <DemoLoginButtons />
+        </section>
+      )}
       <form onSubmit={submit} className="card flex flex-col gap-3">
-        <h2 className="text-xl font-extrabold">{mode === "sign-up" ? "Registrace" : "Přihlášení"}</h2>
+        <h2 className="text-xl font-extrabold">{mode === "sign-up" ? "Registrace" : "Přihlášení vlastním účtem"}</h2>
         {mode === "sign-up" && (
           <label>
             <span className="label">Jméno</span>
@@ -49,11 +57,19 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
           </label>
         )}
         <label>
-          <span className="label">E-mail</span>
-          <input name="email" type={mode === "sign-up" ? "email" : "text"} inputMode="email" required autoComplete="email" className="input" />
+          <span className="label">{mode === "sign-up" ? "E-mail" : "E-mail nebo demo jméno"}</span>
+          <input
+            name="email"
+            type={mode === "sign-up" ? "email" : "text"}
+            inputMode={mode === "sign-up" ? "email" : "text"}
+            required
+            autoComplete={mode === "sign-up" ? "email" : "username"}
+            autoCapitalize="none"
+            className="input"
+          />
         </label>
         <label>
-          <span className="label">Heslo (aspoň 8 znaků)</span>
+          <span className="label">{mode === "sign-up" ? "Heslo (aspoň 8 znaků)" : "Heslo"}</span>
           <input
             name="password"
             type="password"
@@ -71,11 +87,18 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         <button disabled={pending} className="btn-primary mt-1">
           {pending ? "Moment…" : mode === "sign-up" ? "Založit účet" : "Přihlásit se"}
         </button>
+        {mode === "sign-in" && (
+          <p className="text-muted text-center text-xs">
+            Demo i ručně: jméno „{DEMO_ACCOUNTS[0].login}“, heslo „{DEMO_PASSWORD_INPUT}“.
+          </p>
+        )}
         <Link href={mode === "sign-up" ? "/auth/sign-in" : "/auth/sign-up"} className="text-muted text-center text-sm">
           {mode === "sign-up" ? "Už mám účet – přihlásit" : "Nemám účet – registrace"}
         </Link>
-        {mode === "sign-in" && <p className="text-muted text-center text-xs">Vyzkoušení: jméno demo, heslo demo</p>}
       </form>
+      <Link href="/o-demu" className="text-muted mt-4 text-center text-sm underline">
+        O tomto demu
+      </Link>
     </main>
   );
 }

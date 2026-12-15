@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isEmailAllowed } from "../lib/allowed-emails.ts";
-import { DEMO_EMAIL } from "../lib/demo-account.ts";
+import { DEMO_EMAILS } from "../lib/demo-account.ts";
+
+const [DEMO_EMAIL] = DEMO_EMAILS;
 
 test("prázdný nebo chybějící seznam nepustí nikoho", () => {
   assert.equal(isEmailAllowed("jan@firma.cz", undefined), false);

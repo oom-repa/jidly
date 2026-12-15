@@ -1,19 +1,27 @@
-/**
- * Demo účet pro zájemce: přihlásí se jménem `demo` a heslem `demo`.
- * Neon Auth chce e-mail a heslo aspoň 8 znaků, proto server (app/api/auth/[...path])
- * přeloží `demo` / `demo` na demo účet. Jeho heslo je jen v env `DEMO_PASSWORD`, ne v kódu.
- */
-export const DEMO_LOGIN = "demo";
-export const DEMO_EMAIL = "demo@jidly-demo.cz";
+import { createHash } from "node:crypto";
 
-/** `demo` / `demo` → demo účet (když je heslo k dispozici), jinak beze změny. */
+/**
+ * Demo účty: na přihlašovací stránce tlačítko „Vyzkoušet jako …“, ručně jméno účtu (nebo `demo`) a heslo `demo`.
+ * Neon Auth chce e-mail a heslo aspoň 8 znaků, proto server (app/api/auth/[...path]) demo jméno přeloží
+ * na e-mail a skutečné heslo. To se odvozuje z DATABASE_URL (stejně jako tajemství cookies), takže
+ * nepotřebuje další env a je stejné v produkci i na preview. Účet se při prvním přihlášení založí sám.
+ */
+export * from "./demo-account-public.ts";
+import { DEMO_PASSWORD_INPUT, findDemoAccount, type DemoAccount } from "./demo-account-public.ts";
+
+/** Skutečné heslo demo účtu, odvozené z tajemství (DATABASE_URL). */
+export function demoPassword(email: string, secret: string | undefined): string {
+  return createHash("sha256").update(`${secret ?? ""}:demo:${email}`).digest("base64url").slice(0, 32);
+}
+
+/** Demo jméno + heslo `demo` → demo účet se skutečným heslem; jinak null. */
 export function resolveDemoLogin(
-  email: string,
+  login: string,
   password: string,
-  demoPassword: string | undefined,
-): { email: string; password: string } {
-  if (demoPassword && email.trim().toLowerCase() === DEMO_LOGIN && password === DEMO_LOGIN) {
-    return { email: DEMO_EMAIL, password: demoPassword };
-  }
-  return { email, password };
+  secret: string | undefined,
+): { account: DemoAccount; email: string; password: string } | null {
+  if (!secret || password !== DEMO_PASSWORD_INPUT) return null;
+  const account = findDemoAccount(login);
+  if (!account) return null;
+  return { account, email: account.email, password: demoPassword(account.email, secret) };
 }

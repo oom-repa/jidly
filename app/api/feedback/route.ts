@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { eq, sql } from "drizzle-orm";
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { DEMO_EMAIL } from "@/lib/demo-account";
+import { isDemoEmail } from "@/lib/demo-account";
 import {
   APP_NAME,
   DEFAULT_FEEDBACK_REPO,
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     ...input,
     ref,
     user_email: user?.email ?? null,
-    role: user ? (user.email === DEMO_EMAIL ? "demo účet" : "uživatel") : null,
+    role: user ? (isDemoEmail(user.email) ? "demo účet" : "uživatel") : null,
     app_version: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? process.env.APP_VERSION ?? "dev",
     pantry_count: pantryCount,
   };
