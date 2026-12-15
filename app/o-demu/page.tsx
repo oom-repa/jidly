@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DemoLoginButtons } from "@/components/DemoLogin";
+import { RegenerateDemoButton } from "@/components/RegenerateDemo";
 import { currentUser } from "@/lib/auth";
-import { DEMO_ACCOUNTS } from "@/lib/demo-account-public";
+import { DEMO_ACCOUNTS, isDemoEmail } from "@/lib/demo-account-public";
 
 export const metadata: Metadata = { title: "O tomto demu" };
 
@@ -14,6 +15,7 @@ const WORKS = [
   "Režim vaření: čtení nahlas, hlasové povely „další / zpět / opakuj / ingredience“, časovače, displej nezhasíná.",
   "Kuchařka (uložené recepty, hledání, oblíbené) a nákupní seznam se zaškrtáváním.",
   "Smyčka zásob: koupené z nákupu jedním klikem do spíže, po dovaření odebrání toho, co došlo.",
+  "Tlačítko „Přegenerovat demo data“ vrátí demo účet do výchozího stavu.",
 ];
 
 const SIMULATED = [
@@ -86,6 +88,16 @@ export default async function AboutDemoPage() {
           ))}
         </ol>
       </section>
+
+      {user && isDemoEmail(user.email) && (
+        <section className="card flex flex-col gap-2">
+          <h2 className="text-lg font-black">Vrátit demo do výchozího stavu</h2>
+          <p className="text-muted text-sm">
+            Smaže recepty, spíž a nákupní seznam demo účtu a nahraje výchozí ukázku znovu, s daty k dnešku.
+          </p>
+          <RegenerateDemoButton />
+        </section>
+      )}
 
       {!user && (
         <section className="card">

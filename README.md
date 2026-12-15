@@ -6,7 +6,7 @@ Mobilní webová appka (PWA) se třemi funkcemi: **Co uvařím** (zadáš, co m�
 
 Vyzkoušení: na přihlašovací stránce tlačítko „Vyzkoušet jako kuchařka Jana“ (jedno kliknutí), ručně jméno `kuchařka Jana` nebo `demo` a heslo `demo`. Server demo jméno přeloží na demo účet `kucharka@jidly-demo.cz` a jeho skutečné heslo odvodí z `DATABASE_URL` (`lib/demo-account.ts`); účet se při prvním přihlášení založí sám, bez registrace. Původní účet `demo@jidly-demo.cz` s heslem z env `DEMO_PASSWORD` zůstává jako záloha.
 
-Každý uživatel, který ještě nemá vlastní recepty, dostane po přihlášení jednou ukázková data (3 recepty, spíž, nákupní seznam; `lib/demo-data.ts`, značka v tabulce `demo_seeded`).
+Každý uživatel, který ještě nemá vlastní recepty, dostane po přihlášení jednou ukázková data (3 recepty, spíž, nákupní seznam; obsah `lib/demo-seed.ts`, datumy relativně k dnešku, zakládání `lib/demo-data.ts`, značka v tabulce `demo_seeded`). Demo účet je umí na stránce „O tomto demu“ tlačítkem „Přegenerovat demo data“ smazat a nahrát znovu. Automatické testy (`tests/`) databázi nepoužívají, takže v demu nic nezanechají.
 
 ## Kontext
 
@@ -66,6 +66,7 @@ Jídly jsou kuchařka naruby: místo hledání receptu začnete tím, co máte d
 - Režim vaření: čtení nahlas, hlasové povely „další / zpět / opakuj / ingredience“, časovače, displej nezhasíná.
 - Kuchařka (uložené recepty, hledání, oblíbené) a nákupní seznam se zaškrtáváním.
 - Smyčka zásob: koupené z nákupu jedním klikem do spíže, po dovaření odebrání toho, co došlo.
+- Tlačítko „Přegenerovat demo data“ vrátí demo účet do výchozího stavu.
 
 **Co je simulované nebo zatím chybí**
 - Data v demu jsou vymyšlená: ukázkové recepty, spíž a nákupní seznam se založí samy.

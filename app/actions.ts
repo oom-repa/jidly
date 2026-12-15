@@ -7,6 +7,8 @@ import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { requireUser } from "@/lib/auth";
 import { defaultStaples, normalizeName } from "@/lib/catalog";
 import { db } from "@/lib/db";
+import { isDemoEmail } from "@/lib/demo-account";
+import { resetDemoData } from "@/lib/demo-data";
 import { pantryItems, recipeIngredients, recipes, recipeSteps, shoppingList, userSettings } from "@/lib/schema";
 import type { PantryItem, Recipe, RecipeInput, ShoppingItem } from "@/lib/types";
 
@@ -203,4 +205,13 @@ export async function consumePantryItems(ids: string[], addToShopping: boolean):
     .where(and(eq(pantryItems.userId, user.id), inArray(pantryItems.id, ids)))
     .returning({ name: pantryItems.name });
   if (addToShopping && removed.length) await addShoppingItems(removed.map((r) => r.name));
+}
+
+// ---------- Demo ----------
+
+/** „Přegenerovat demo data“: jen pro demo účty; smaže jejich data a nahraje výchozí sadu. */
+export async function regenerateDemoData(): Promise<void> {
+  const user = await requireUser();
+  if (!isDemoEmail(user.email)) throw new Error("Přegenerovat jde jen demo účet");
+  await resetDemoData(user.id);
 }
