@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import type { ContentBlockParam } from "@anthropic-ai/sdk/resources/messages";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { z } from "zod";
 import { STREAM_ERROR } from "./stream-protocol.ts";
@@ -13,7 +14,8 @@ const model = () => process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
  */
 export async function streamStructured(opts: {
   system: string;
-  user: string;
+  /** Text zadání, nebo bloky (text + obrázek) pro recept z fotky. */
+  user: string | ContentBlockParam[];
   schema: z.ZodType;
   maxTokens: number;
   onError?: () => Promise<void>;

@@ -50,9 +50,21 @@ export const SuggestResponseSchema = z.object({
 export type SuggestResponse = z.infer<typeof SuggestResponseSchema>;
 export type SuggestedRecipe = z.infer<typeof SuggestedRecipeSchema>;
 
-export const LightenRequestSchema = z.object({
-  recipe_text: z.string().trim().min(20).max(8000),
-});
+export const ImageMediaTypeSchema = z.enum(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+
+/** Recept k odlehčení: text, odkaz na stránku s receptem, nebo fotka (base64). Právě jedno z toho. */
+export const LightenRequestSchema = z
+  .object({
+    recipe_text: z.string().trim().min(20).max(8000).optional(),
+    url: z.string().trim().url().max(2000).optional(),
+    image: z
+      .object({
+        media_type: ImageMediaTypeSchema,
+        data: z.string().min(100).max(4_000_000).describe("base64 bez prefixu data:"),
+      })
+      .optional(),
+  })
+  .refine((r) => [r.recipe_text, r.url, r.image].filter(Boolean).length === 1, "Pošlete text, odkaz, nebo fotku.");
 export type LightenRequest = z.infer<typeof LightenRequestSchema>;
 
 const PlainIngredientSchema = z.object({
@@ -61,18 +73,27 @@ const PlainIngredientSchema = z.object({
   unit: z.string().nullable(),
 });
 
+const NutritionSchema = z.object({
+  protein_g: z.number().describe("Bílkoviny v g na porci (odhad)"),
+  fat_g: z.number().describe("Tuky v g na porci (odhad)"),
+  carbs_g: z.number().describe("Sacharidy v g na porci (odhad)"),
+});
+
 export const LightenResponseSchema = z.object({
+  is_recipe: z.boolean().describe("false, pokud vstup neobsahuje žádný recept (pak ostatní pole vyplň prázdně)"),
   title: z.string().describe("Název receptu (odvoď z textu)"),
   servings: z.number().describe("Počet porcí (odhadni, pokud není uvedeno)"),
   time_min: z.number().nullable(),
   original: z.object({
     ingredients: z.array(PlainIngredientSchema),
     kcal_per_serving: z.number().describe("Odhad kcal/porci původní verze"),
+    nutrition: NutritionSchema,
   }),
   lightened: z.object({
     ingredients: z.array(PlainIngredientSchema),
     steps: z.array(LlmStepSchema).describe("Kroky odlehčené verze (týž postup, upravený pro náhrady)"),
     kcal_per_serving: z.number().describe("Odhad kcal/porci odlehčené verze"),
+    nutrition: NutritionSchema,
   }),
   substitutions: z.array(
     z.object({

@@ -162,7 +162,7 @@ export function CookMode({ id }: { id: string }) {
       <main className="bg-ink text-bg flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
         <p className="text-3xl font-black">Recept nenalezen</p>
         <Link href="/kucharka" className="btn-primary">
-          Do kuchařky
+          Do Mých receptů
         </Link>
       </main>
     );

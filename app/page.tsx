@@ -2,45 +2,45 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DemoLoginButtons } from "@/components/DemoLogin";
+import { LogoMark } from "@/components/Logo";
 import { currentUser } from "@/lib/auth";
 
-export const metadata: Metadata = { title: { absolute: "Jídly – kuchařka naruby" } };
+export const metadata: Metadata = { title: { absolute: "Nutrimation – odlehčené recepty" } };
 
-// Veřejná úvodní stránka; přihlášeného rovnou pošle do appky.
+// Veřejná úvodní stránka; přihlášeného rovnou pošle na odlehčení receptu.
 export default async function Home() {
-  if (await currentUser()) redirect("/co-uvarim");
+  if (await currentUser()) redirect("/odlehci");
   return <Landing />;
 }
 
-const FEATURES = [
-  {
-    emoji: "🥕",
-    title: "Co uvařím",
-    text: "Naklikáte, co máte doma, a dostanete 3–5 receptů. Co chybí, je vyznačené a jedním klikem jde do nákupního seznamu.",
-  },
-  {
-    emoji: "🪶",
-    title: "Odlehči recept",
-    text: "Vložíte svůj oblíbený recept a dostanete ho lehčí: tabulka náhrad, odhad ušetřených kalorií a poznámka k chuti.",
-  },
-  {
-    emoji: "🔊",
-    title: "Vaření nahlas",
-    text: "Krok po kroku obřím písmem, čte nahlas a poslouchá na „další“, „zpět“ a „opakuj“. Časovače a displej, který nezhasne.",
-  },
+const STEPS = [
+  { n: 1, title: "Vložte recept", text: "Text, odkaz nebo jednoduše fotku receptu. Jakýkoliv formát." },
+  { n: 2, title: "AI ho během chvilky rozebere", text: "Najde lehčí alternativy surovin a upraví postup, aby chuť zůstala." },
+  { n: 3, title: "Získáte zdravější verzi", text: "S odznakem ušetřených kalorií, nutričními hodnotami a nákupním seznamem." },
+];
+
+const EXTRAS = [
+  { emoji: "🥕", title: "Rychlovka ze spíže", text: "Co uvařit z toho, co máte doma." },
+  { emoji: "🔊", title: "Vaření nahlas", text: "Čte kroky a poslouchá na „další“." },
+  { emoji: "🛒", title: "Nákupní seznam", text: "Suroviny odlehčené verze jedním klikem." },
+];
+
+const COMPARE = [
+  ["Kdy pomáhá", "Až po jídle: zapisujete, co jste snědli", "Před vařením: upraví recept"],
+  ["Oblíbená jídla", "Musíte je sami měnit nebo vynechat", "Zůstávají, mění se jen složení"],
+  ["Výstup", "Součty kalorií", "Lehčí recept, úspora kalorií, nákup"],
 ];
 
 function Landing() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-8 px-5 py-10">
       <header className="text-center">
-        <div className="bg-tomato mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-3xl text-4xl shadow-[0_6px_0_0_var(--tomato-dark)]">
-          🍲
-        </div>
-        <h1 className="text-4xl font-black tracking-tight sm:text-5xl">Jídly</h1>
-        <p className="mt-2 text-xl font-bold">Kuchařka naruby: začíná tím, co máte doma.</p>
+        <LogoMark size={88} className="mx-auto mb-2" />
+        <h1 className="text-4xl font-black tracking-tight sm:text-5xl">Nutrimation</h1>
+        <p className="mt-3 text-2xl font-black">Odlehčíme jakýkoliv recept.</p>
         <p className="text-muted mx-auto mt-2 max-w-xl">
-          Spíž, návrh receptu a nákupní seznam na jednom místě. A u plotny vás appka provede hlasem, bez mastných otisků na displeji.
+          Vložte svůj oblíbený recept a AI vám vrátí jeho zdravější verzi: stejné jídlo, chytřejší suroviny, méně kalorií. Bez
+          diet a bez vzdání se toho, co máte rádi.
         </p>
         <div className="mx-auto mt-6 flex max-w-md flex-col gap-3">
           <DemoLoginButtons compact />
@@ -55,35 +55,87 @@ function Landing() {
         </div>
       </header>
 
-      <section aria-label="Co appka umí" className="grid gap-3 sm:grid-cols-3">
-        {FEATURES.map((f) => (
-          <div key={f.title} className="card">
-            <p className="text-3xl" aria-hidden>
-              {f.emoji}
-            </p>
-            <h2 className="mt-2 text-lg font-black">{f.title}</h2>
-            <p className="text-muted mt-1 text-sm">{f.text}</p>
+      <section aria-label="Ukázka výsledku" className="card from-basil-soft to-peach-soft bg-gradient-to-br">
+        <p className="label">Ukázka: smetanové kuřecí penne</p>
+        <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-basil text-5xl font-black leading-none">−225 kcal</p>
+            <p className="text-sm font-bold">na porci · 890 → 665 kcal · o 25 % méně</p>
           </div>
-        ))}
+          <span className="rounded-full bg-white/70 px-3 py-1 text-xs font-extrabold" aria-hidden>
+            🏅 Savings Badge
+          </span>
+        </div>
+        <ul className="mt-3 flex flex-col gap-1 text-sm">
+          <li>
+            <b>250 ml 30% smetany</b> → <b className="text-basil">250 ml 12% smetany</b>
+          </li>
+          <li>
+            <b>50 g másla</b> → <b className="text-basil">1 lžíce olivového oleje</b>
+          </li>
+          <li>
+            <b>100 g parmazánu</b> → <b className="text-basil">50 g parmazánu, víc bylinek</b>
+          </li>
+        </ul>
+        <p className="text-muted mt-2 text-xs">Ukázková čísla; v appce jsou odhady AI pro váš recept.</p>
       </section>
 
-      <section aria-label="Ukázka výsledku" className="card">
-        <p className="label">Ukázka: máte doma brambory, vejce, cibuli a mléko</p>
-        <h2 className="text-xl font-black">Bramboráky podle babičky</h2>
-        <p className="text-muted text-sm">4 porce · 45 min · ~480 kcal na porci</p>
-        <ul className="mt-3 flex flex-wrap gap-2">
-          {["brambory", "vejce", "cibule"].map((n) => (
-            <li key={n} className="chip border-basil text-basil">
-              ✓ {n}
+      <section aria-label="Jak to funguje">
+        <h2 className="mb-3 text-center text-2xl font-black">Jak Nutrimation funguje</h2>
+        <ol className="grid gap-3 sm:grid-cols-3">
+          {STEPS.map((s) => (
+            <li key={s.n} className="card">
+              <p className="text-tomato text-4xl font-black">{s.n}</p>
+              <h3 className="mt-1 text-lg font-black">{s.title}</h3>
+              <p className="text-muted mt-1 text-sm">{s.text}</p>
             </li>
           ))}
-          {["majoránka", "česnek"].map((n) => (
-            <li key={n} className="chip border-tomato text-tomato-dark">
-              chybí: {n}
-            </li>
+        </ol>
+      </section>
+
+      <section aria-label="Malá změna, velká proměna" className="card text-center">
+        <h2 className="text-2xl font-black">Malá změna, velká proměna</h2>
+        <p className="text-muted mx-auto mt-1 max-w-lg">
+          Úspora kolem 300 kcal denně, bez radikální diety a bez vzdání se oblíbených jídel, znamená za rok přibližně
+        </p>
+        <p className="text-basil mt-2 text-6xl font-black">−10 kg</p>
+        <p className="text-muted mt-1 text-xs">Orientační hodnota, ne lékařská předpověď.</p>
+      </section>
+
+      <section aria-label="Srovnání s deníky kalorií" className="card overflow-x-auto">
+        <h2 className="mb-2 text-xl font-black">Ne další deník kalorií</h2>
+        <table className="w-full min-w-[30rem] text-sm">
+          <thead>
+            <tr className="text-muted border-line border-b text-left text-xs uppercase">
+              <th className="py-2 pr-2"></th>
+              <th className="py-2 pr-2">Kalorické deníky</th>
+              <th className="text-tomato py-2">Nutrimation</th>
+            </tr>
+          </thead>
+          <tbody>
+            {COMPARE.map(([k, a, b]) => (
+              <tr key={k} className="border-line border-b last:border-0">
+                <td className="py-2 pr-2 font-bold">{k}</td>
+                <td className="text-muted py-2 pr-2">{a}</td>
+                <td className="py-2 font-bold">{b}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section aria-label="Navíc">
+        <h2 className="text-muted mb-2 text-center text-sm font-extrabold uppercase">A k tomu navíc</h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {EXTRAS.map((f) => (
+            <div key={f.title} className="card py-3">
+              <p className="font-black">
+                <span aria-hidden>{f.emoji}</span> {f.title}
+              </p>
+              <p className="text-muted text-sm">{f.text}</p>
+            </div>
           ))}
-        </ul>
-        <p className="mt-3 text-sm font-bold">→ „Přidat chybějící do nákupu“ a z nákupu zpátky do spíže.</p>
+        </div>
       </section>
 
       <footer className="text-muted flex justify-center gap-4 text-sm">

@@ -9,16 +9,16 @@ import { currentUser } from "@/lib/auth";
 import { ensureDemoData } from "@/lib/demo-data";
 
 export const metadata: Metadata = {
-  title: { default: "Jídly", template: "%s · Jídly" },
-  description: "Kuchařka naruby: recepty ze surovin doma, odlehčení receptu a hands-free vaření.",
-  applicationName: "Jídly",
+  title: { default: "Nutrimation", template: "%s · Nutrimation" },
+  description: "Odlehčí jakýkoliv recept: vložte text, odkaz nebo fotku a AI vrátí zdravější verzi oblíbeného jídla s ušetřenými kaloriemi.",
+  applicationName: "Nutrimation",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "Jídly" },
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Nutrimation" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#e4572e",
+  themeColor: "#1f7a5a",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

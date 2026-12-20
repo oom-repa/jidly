@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseStreamed } from "../lib/llm/client.ts";
 import { normalizeLighten, normalizeSuggest } from "../lib/llm/normalize.ts";
-import { LightenResponseSchema, SuggestResponseSchema } from "../lib/llm/schemas.ts";
+import { lightenUserPrompt } from "../lib/llm/prompts.ts";
+import { LightenRequestSchema, LightenResponseSchema, SuggestResponseSchema } from "../lib/llm/schemas.ts";
 import { STREAM_ERROR } from "../lib/llm/stream-protocol.ts";
 
 const recipe = {
@@ -43,14 +44,16 @@ test("nevalidní odpověď modelu neprojde", () => {
 
 test("Odlehči: náhrady a ušetřené kcal", () => {
   const raw = {
+    is_recipe: true,
     title: "Kuře na smetaně",
     servings: 4,
     time_min: null,
-    original: { ingredients: [{ name: "šlehačka 30%", amount: 250, unit: "ml" }], kcal_per_serving: 820.2 },
+    original: { ingredients: [{ name: "šlehačka 30%", amount: 250, unit: "ml" }], kcal_per_serving: 820.2, nutrition: { protein_g: 40.4, fat_g: 55.6, carbs_g: 20 } },
     lightened: {
       ingredients: [{ name: "smetana 12%", amount: 250, unit: "ml" }],
       steps: [{ text: "Vař 10 minut.", timer_seconds: 600.4 }],
       kcal_per_serving: 610.7,
+      nutrition: { protein_g: 41, fat_g: 31.2, carbs_g: -2 },
     },
     substitutions: [{ original: "250 ml šlehačky 30%", replacement: "250 ml smetany 12%", kcal_saved_per_serving: 110.6, note: "Řidší omáčka." }],
     total_kcal_saved_per_serving: 209.5,
@@ -60,5 +63,26 @@ test("Odlehči: náhrady a ušetřené kcal", () => {
   assert.equal(result.lightened.kcal_per_serving, 611);
   assert.equal(result.lightened.steps[0].timer_seconds, 600);
   assert.equal(result.substitutions[0].kcal_saved_per_serving, 111);
-  assert.equal(result.total_kcal_saved_per_serving, 210);
+  // celková úspora = rozdíl kcal na porci (820 − 611), ne číslo, které model napsal zvlášť
+  assert.equal(result.total_kcal_saved_per_serving, 209);
+  assert.deepEqual(result.original.nutrition, { protein_g: 40, fat_g: 56, carbs_g: 20 });
+  assert.equal(result.lightened.nutrition.carbs_g, 0);
+});
+
+test("Odlehči: vstup je právě jedno z textu, odkazu a fotky", () => {
+  assert.ok(LightenRequestSchema.safeParse({ recipe_text: "Guláš: 1 kg hovězího, 3 cibule, paprika, kmín." }).success);
+  assert.ok(LightenRequestSchema.safeParse({ url: "https://www.recepty.cz/recept/gulas" }).success);
+  assert.ok(LightenRequestSchema.safeParse({ image: { media_type: "image/jpeg", data: "A".repeat(200) } }).success);
+  assert.equal(LightenRequestSchema.safeParse({}).success, false);
+  assert.equal(LightenRequestSchema.safeParse({ recipe_text: "krátké" }).success, false);
+  assert.equal(
+    LightenRequestSchema.safeParse({ recipe_text: "Guláš: 1 kg hovězího, 3 cibule.", url: "https://a.cz/b" }).success,
+    false,
+  );
+});
+
+test("Odlehči: prompt podle druhu vstupu", () => {
+  assert.match(lightenUserPrompt({ recipe_text: "Guláš" }), /Guláš/);
+  assert.match(lightenUserPrompt({ url: "https://a.cz/r", page_text: "Svíčková" }), /https:\/\/a\.cz\/r[\s\S]*Svíčková/);
+  assert.match(lightenUserPrompt({ image: {} }), /fotce/);
 });

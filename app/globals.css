@@ -1,16 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #fff8ef;
+  /* Barvy Nutrimation (podle loga): tmavě modrá, zelená, broskvová. Názvy proměnných zůstaly z původní verze:
+     "tomato" je hlavní barva (zelená), "basil" úspora, "peach" akcent. */
+  --bg: #f5f8f6;
   --surface: #ffffff;
-  --surface-2: #fdefe0;
-  --ink: #2b1d14;
-  --muted: #7a6a5e;
-  --line: #ecd9c6;
-  --tomato: #e4572e;
-  --tomato-dark: #c2401c;
-  --basil: #3f8f5a;
-  --basil-soft: #e3f2e7;
+  --surface-2: #eaf2ed;
+  --ink: #1d3557;
+  --muted: #5e6b7b;
+  --line: #d8e3dc;
+  --tomato: #1f7a5a;
+  --tomato-dark: #145c43;
+  --basil: #2e8b57;
+  --basil-soft: #e2f3e8;
+  --peach: #f2a35e;
+  --peach-soft: #fdeedd;
   --butter: #f7c948;
   --butter-soft: #fff3c4;
   --danger: #b42318;
@@ -28,6 +32,8 @@
   --color-tomato-dark: var(--tomato-dark);
   --color-basil: var(--basil);
   --color-basil-soft: var(--basil-soft);
+  --color-peach: var(--peach);
+  --color-peach-soft: var(--peach-soft);
   --color-butter: var(--butter);
   --color-butter-soft: var(--butter-soft);
   --color-danger: var(--danger);

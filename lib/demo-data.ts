@@ -22,6 +22,7 @@ async function insertDemoData(tx: Tx, userId: string) {
         kcalEstimate: r.kcal,
         source: r.source,
         isFavorite: r.favorite,
+        lightening: r.lightening ?? null,
         createdAt: daysAgo(r.daysAgo, now),
       })
       .returning({ id: recipes.id });

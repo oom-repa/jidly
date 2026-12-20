@@ -182,7 +182,7 @@ export function SuggestView() {
                     timer_seconds: s.timer_seconds ?? detectTimerSeconds(s.text),
                   })),
                 });
-                toast("Uloženo do kuchařky");
+                toast("Uloženo do Mých receptů");
                 return saved.id;
               }}
               onShop={async (names) => {
@@ -271,7 +271,7 @@ function SuggestedCard({
               if (id) setSavedId(id);
             }}
           >
-            Uložit do kuchařky
+            Uložit do Mých receptů
           </button>
         )}
         {missing.length > 0 && (

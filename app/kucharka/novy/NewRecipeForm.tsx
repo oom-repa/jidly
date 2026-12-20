@@ -70,9 +70,9 @@ export function NewRecipeForm() {
   return (
     <>
       <Link href="/kucharka" className="btn-ghost btn-sm -ml-3 mb-2">
-        <IconArrowLeft width={18} height={18} /> Kuchařka
+        <IconArrowLeft width={18} height={18} /> Moje recepty
       </Link>
-      <PageHeader title="Nový recept" subtitle="Ručně založený recept do mé kuchařky." />
+      <PageHeader title="Nový recept" subtitle="Ručně založený recept do Mých receptů." />
       <form onSubmit={submit} className="card flex flex-col gap-3">
         <label>
           <span className="label">Název</span>
