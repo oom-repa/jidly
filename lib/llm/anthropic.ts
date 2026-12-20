@@ -49,7 +49,9 @@ export async function streamStructured(opts: {
         await opts.onError?.().catch((e) => console.error("[llm] releaseAiCall", e));
         // Prázdná odpověď (model odmítl nebo nic nevrátil) → srozumitelná hláška místo chyby parseru.
         const message =
-          chars === 0
+          stop === "max_tokens"
+            ? "Recept je na jedno odlehčení moc dlouhý. Zkuste ho zkrátit, nebo vložit jen jedno jídlo."
+            : chars === 0
             ? stop === "refusal"
               ? "Tenhle obsah model odmítl zpracovat. Zkuste recept vložit jako text."
               : "Model nevrátil žádnou odpověď. Zkuste to znovu, nebo recept vložte jako text."
