@@ -25,7 +25,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     email: "kucharka@jidly-demo.cz",
     name: "Jana (demo)",
     role: "Kuchařka",
-    sees: "Spíž s pár surovinami, uložené recepty, nákupní seznam a návrhy jídel z toho, co je doma.",
+    sees: "Odlehčené recepty s ušetřenými kaloriemi, statistiku úspor a nákupní seznam; navíc spíž, návrhy jídel a vaření nahlas.",
   },
 ];
 

@@ -2,14 +2,14 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Jídly – kuchařka naruby",
-    short_name: "Jídly",
-    description: "Recepty ze surovin doma, odlehčení receptu a hands-free vaření.",
+    name: "Nutrimation – odlehčené recepty",
+    short_name: "Nutrimation",
+    description: "Odlehčí jakýkoliv recept: oblíbená jídla s méně kaloriemi.",
     lang: "cs",
-    start_url: "/",
+    start_url: "/odlehci",
     display: "standalone",
-    background_color: "#fff8ef",
-    theme_color: "#e4572e",
+    background_color: "#f5f8f6",
+    theme_color: "#1f7a5a",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { DemoLoginButtons } from "@/components/DemoLogin";
 import { authClient } from "@/lib/auth-client";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD_INPUT } from "@/lib/demo-account-public";
+import { LogoMark } from "@/components/Logo";
 
 export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   const [error, setError] = useState("");
@@ -36,11 +37,9 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-6 py-10">
       <div className="mb-8 text-center">
-        <div className="bg-tomato mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-3xl text-4xl shadow-[0_6px_0_0_var(--tomato-dark)]">
-          🍲
-        </div>
-        <h1 className="h1">Jídly</h1>
-        <p className="text-muted mt-1">Kuchařka naruby</p>
+        <LogoMark size={72} className="mx-auto mb-2" />
+        <h1 className="h1">Nutrimation</h1>
+        <p className="text-muted mt-1">Oblíbená jídla, méně kalorií</p>
       </div>
       {mode === "sign-in" && (
         <section className="card mb-4 flex flex-col gap-2" aria-label="Vyzkoušet demo">
