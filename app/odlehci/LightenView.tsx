@@ -1,12 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { IconCheck, IconFeather } from "@/components/Icons";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { IconCart, IconCheck, IconFeather, IconPot } from "@/components/Icons";
 import { PageHeader } from "@/components/PageHeader";
+import { ImpactCard, NutritionTable, SavingsBadge } from "@/components/Savings";
 import { SubstitutionTable } from "@/components/SubstitutionTable";
 import { useToast } from "@/components/Toast";
+import { useLoad } from "@/hooks/useLoad";
 import { formatIngredient } from "@/lib/format";
+import { resizeImage, type EncodedImage } from "@/lib/image-resize";
+import { savingsSummary } from "@/lib/impact";
 import { fetchStructured } from "@/lib/llm/client";
 import { normalizeLighten } from "@/lib/llm/normalize";
 import { LightenResponseSchema, type LightenResponse } from "@/lib/llm/schemas";
@@ -17,15 +22,41 @@ const EXAMPLE = `Smetanové kuřecí penne (4 porce)
 500 g kuřecích prsou, 400 g penne, 250 ml 30% smetany ke šlehání, 50 g másla, 100 g parmazánu, 2 stroužky česneku, 200 g žampionů, sůl, pepř.
 Těstoviny uvařte. Kuře nakrájejte a osmahněte na másle, přidejte žampiony a česnek, restujte 5 minut. Zalijte smetanou, vařte 10 minut, vmíchejte parmazán a těstoviny.`;
 
+type Mode = "text" | "url" | "photo";
+const MODES: { id: Mode; label: string; emoji: string }[] = [
+  { id: "text", label: "Text", emoji: "📝" },
+  { id: "url", label: "Odkaz", emoji: "🔗" },
+  { id: "photo", label: "Fotka", emoji: "📷" },
+];
+
 export function LightenView() {
   const toast = useToast();
+  const router = useRouter();
   const { repo } = useRepo();
+  const { data: recipes, reload: reloadRecipes } = useLoad((r) => r.listRecipes(), []);
+  const [mode, setMode] = useState<Mode>("text");
   const [text, setText] = useState("");
+  const [url, setUrl] = useState("");
+  const [image, setImage] = useState<EncodedImage | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<LightenResponse | null>(null);
+  const [input, setInput] = useState<{ kind: Mode; original: string; url: string | null } | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
+
+  const summary = savingsSummary(recipes ?? []);
+
+  async function pickPhoto(file: File | undefined) {
+    if (!file) return;
+    setError(null);
+    try {
+      setImage(await resizeImage(file));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Fotku se nepodařilo načíst.");
+    }
+  }
 
   async function lighten() {
     setBusy(true);
@@ -33,9 +64,22 @@ export function LightenView() {
     setResult(null);
     setSavedId(null);
     setProgress(0);
+    const body =
+      mode === "text"
+        ? { recipe_text: text }
+        : mode === "url"
+          ? { url: url.trim() }
+          : { image: image && { media_type: image.media_type, data: image.data } };
     try {
-      const result = await fetchStructured("/api/llm/lighten", { recipe_text: text }, LightenResponseSchema, setProgress);
-      setResult(normalizeLighten(result));
+      const raw = await fetchStructured("/api/llm/lighten", body, LightenResponseSchema, setProgress);
+      if (!raw.is_recipe || raw.lightened.ingredients.length === 0)
+        throw new Error("V tomhle jsme žádný recept nenašli. Zkuste jiný odkaz, ostřejší fotku, nebo recept vložte jako text.");
+      setResult(normalizeLighten(raw));
+      setInput({
+        kind: mode,
+        original: mode === "text" ? text : mode === "url" ? `Recept z odkazu: ${url.trim()}` : "Recept z fotky",
+        url: mode === "url" ? url.trim() : null,
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Odlehčení selhalo.");
     } finally {
@@ -43,8 +87,9 @@ export function LightenView() {
     }
   }
 
-  async function save() {
-    if (!result) return;
+  async function save(): Promise<string | null> {
+    if (!result || !input) return null;
+    if (savedId) return savedId;
     const saved = await repo.saveRecipe({
       title: `${result.title} (odlehčený)`,
       description: `Odlehčená verze, ušetří ~${result.total_kcal_saved_per_serving} kcal na porci.`,
@@ -53,11 +98,15 @@ export function LightenView() {
       kcal_estimate: result.lightened.kcal_per_serving,
       source: "lightened",
       lightening: {
-        original_text: text,
+        original_text: input.original,
         original_kcal_per_serving: result.original.kcal_per_serving,
         original_ingredients: result.original.ingredients,
         substitutions: result.substitutions,
         total_kcal_saved_per_serving: result.total_kcal_saved_per_serving,
+        original_nutrition: result.original.nutrition,
+        lightened_nutrition: result.lightened.nutrition,
+        input_kind: input.kind,
+        source_url: input.url,
       },
       ingredients: result.lightened.ingredients,
       steps: result.lightened.steps.map((s) => ({
@@ -66,39 +115,123 @@ export function LightenView() {
       })),
     });
     setSavedId(saved.id);
-    toast("Uloženo do kuchařky");
+    void reloadRecipes();
+    toast("Uloženo do Mých receptů");
+    return saved.id;
   }
 
-  const tooShort = text.trim().length < 20;
+  async function toShopping() {
+    if (!result) return;
+    await repo.addShoppingItems(result.lightened.ingredients.map((i) => i.name));
+    toast("Suroviny odlehčené verze jsou v nákupním seznamu");
+  }
+
+  const ready =
+    mode === "text" ? text.trim().length >= 20 : mode === "url" ? /^https?:\/\/\S+\.\S+/.test(url.trim()) : image !== null;
 
   return (
     <>
-      <PageHeader title="Odlehči recept" subtitle="Týž recept, méně kalorií. Zhubneš, ani si toho nevšimneš." />
+      <PageHeader title="Odlehčit recept" subtitle="Oblíbené jídlo zůstane, kalorie půjdou dolů. Vložte text, odkaz nebo fotku." />
+
+      {summary.count > 0 && (
+        <Link href="/kucharka?odlehcene=1" className="card mb-4 flex items-center gap-3" data-testid="savings-summary">
+          <span className="text-3xl" aria-hidden>
+            🏅
+          </span>
+          <span className="text-sm">
+            Odlehčili jste už <b>{summary.count}</b> {summary.count === 1 ? "recept" : summary.count < 5 ? "recepty" : "receptů"},
+            v průměru <b className="text-basil">−{summary.avgSaved} kcal</b> na porci.
+          </span>
+        </Link>
+      )}
 
       <section className="card mb-4 flex flex-col gap-3">
-        <label>
-          <span className="label">Vlož svůj recept</span>
-          <textarea
-            className="input min-h-44 resize-y"
-            placeholder="Název, suroviny s množstvím a postup – volným textem…"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            data-testid="recipe-text"
-          />
-        </label>
+        <div role="tablist" aria-label="Jak vložit recept" className="bg-surface-2 grid grid-cols-3 gap-1 rounded-full p-1">
+          {MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              role="tab"
+              aria-selected={mode === m.id}
+              onClick={() => setMode(m.id)}
+              className={`rounded-full py-2 text-sm font-extrabold transition ${
+                mode === m.id ? "bg-surface text-tomato shadow" : "text-muted"
+              }`}
+              data-testid={`mode-${m.id}`}
+            >
+              <span aria-hidden>{m.emoji}</span> {m.label}
+            </button>
+          ))}
+        </div>
+
+        {mode === "text" && (
+          <label>
+            <span className="label">Vložte svůj recept</span>
+            <textarea
+              className="input min-h-44 resize-y"
+              placeholder="Název, suroviny s množstvím a postup, klidně zkopírované odkudkoliv…"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              data-testid="recipe-text"
+            />
+          </label>
+        )}
+        {mode === "url" && (
+          <label>
+            <span className="label">Odkaz na recept</span>
+            <input
+              type="url"
+              inputMode="url"
+              className="input"
+              placeholder="https://www.recepty.cz/…"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              data-testid="recipe-url"
+            />
+            <span className="text-muted mt-1 block text-xs">Funguje s běžnými receptovými weby i blogy.</span>
+          </label>
+        )}
+        {mode === "photo" && (
+          <div className="flex flex-col gap-2">
+            <span className="label">Fotka receptu</span>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => pickPhoto(e.target.files?.[0])}
+              data-testid="recipe-photo"
+            />
+            {image ? (
+              <button type="button" onClick={() => fileRef.current?.click()} className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element -- náhled z prohlížeče (data URL) */}
+                <img src={image.preview} alt="Vybraná fotka receptu" className="border-line max-h-64 w-full rounded-2xl border object-contain" />
+                <span className="text-muted mt-1 block text-xs underline">Vybrat jinou fotku</span>
+              </button>
+            ) : (
+              <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()}>
+                📷 Vyfotit nebo vybrat fotku
+              </button>
+            )}
+            <span className="text-muted text-xs">Stránka z kuchařky, kartička od babičky nebo screenshot z webu.</span>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             className="btn-primary flex-1"
-            disabled={busy || tooShort}
+            disabled={busy || !ready}
             onClick={lighten}
             data-testid="lighten-button"
           >
-            <IconFeather /> {busy ? (progress ? `Odlehčuji… ${progress} znaků` : "Odlehčuji…") : "Odlehčit"}
+            <IconFeather /> {busy ? (progress ? "Odlehčuji…" : mode === "url" ? "Načítám stránku…" : "Analyzuji recept…") : "Odlehčit"}
           </button>
-          <button type="button" className="btn-ghost btn-sm" onClick={() => setText(EXAMPLE)}>
-            Vložit ukázku
-          </button>
+          {mode === "text" && (
+            <button type="button" className="btn-ghost btn-sm" onClick={() => setText(EXAMPLE)}>
+              Vložit ukázku
+            </button>
+          )}
         </div>
       </section>
 
@@ -107,24 +240,50 @@ export function LightenView() {
           {error}
         </div>
       )}
-      {busy && <div className="card h-64 animate-pulse" aria-busy />}
+      {busy && (
+        <div className="card flex h-48 flex-col items-center justify-center gap-2" aria-busy>
+          <span className="animate-spin text-4xl" aria-hidden>
+            🥗
+          </span>
+          <p className="text-muted text-sm font-bold">
+            {progress ? "Hledám lehčí suroviny a počítám kalorie…" : "Čtu recept…"}
+          </p>
+        </div>
+      )}
 
       {result && (
         <section className="animate-pop flex flex-col gap-4" aria-label="Výsledek" data-testid="lighten-result">
-          <div className="card bg-basil-soft border-basil/30 text-center">
-            <p className="text-basil text-sm font-extrabold tracking-wide uppercase">Ušetříš na porci</p>
-            <p className="text-basil text-5xl font-black" data-testid="kcal-saved">
-              ~{result.total_kcal_saved_per_serving} kcal
-            </p>
-            <p className="text-muted mt-1 text-sm">
-              {result.original.kcal_per_serving} → {result.lightened.kcal_per_serving} kcal/porci
-            </p>
+          <h2 className="h1 text-center">{result.title}</h2>
+          <SavingsBadge
+            original={result.original.kcal_per_serving}
+            lightened={result.lightened.kcal_per_serving}
+            saved={result.total_kcal_saved_per_serving}
+            servings={result.servings}
+          />
+
+          <div className="flex flex-wrap gap-2">
+            {savedId ? (
+              <Link href={`/kucharka/${savedId}`} className="btn-secondary flex-1">
+                <IconCheck width={18} height={18} /> V Mých receptech
+              </Link>
+            ) : (
+              <button type="button" className="btn-primary flex-1" onClick={save} data-testid="save-lightened">
+                Uložit recept
+              </button>
+            )}
+            <button type="button" className="btn-secondary flex-1" onClick={toShopping} data-testid="lightened-to-shopping">
+              <IconCart width={18} height={18} /> Nákupní seznam
+            </button>
+          </div>
+
+          <div className="card overflow-x-auto">
+            <h2 className="mb-2 text-lg font-black">Co jsme vyměnili</h2>
+            <SubstitutionTable rows={result.substitutions} />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="card">
               <h2 className="label">Původní</h2>
-              <p className="mb-2 text-lg font-black">{result.title}</p>
               <ul className="flex flex-col gap-1 text-sm">
                 {result.original.ingredients.map((i, idx) => (
                   <li key={idx}>{formatIngredient(i)}</li>
@@ -133,8 +292,7 @@ export function LightenView() {
               <p className="text-muted mt-3 text-sm font-bold">~{result.original.kcal_per_serving} kcal/porci</p>
             </div>
             <div className="card border-basil/40">
-              <h2 className="label text-basil">Odlehčená</h2>
-              <p className="mb-2 text-lg font-black">{result.title}</p>
+              <h2 className="label text-basil">Odlehčená ({result.servings} porce)</h2>
               <ul className="flex flex-col gap-1 text-sm">
                 {result.lightened.ingredients.map((i, idx) => (
                   <li key={idx}>{formatIngredient(i)}</li>
@@ -144,10 +302,12 @@ export function LightenView() {
             </div>
           </div>
 
-          <div className="card overflow-x-auto">
-            <h2 className="mb-2 text-lg font-black">Náhrady</h2>
-            <SubstitutionTable rows={result.substitutions} />
+          <div className="card">
+            <h2 className="mb-1 text-lg font-black">Nutriční hodnoty</h2>
+            <NutritionTable original={result.original.nutrition} lightened={result.lightened.nutrition} />
           </div>
+
+          <ImpactCard savedPerServing={result.total_kcal_saved_per_serving} />
 
           <div className="card">
             <h2 className="mb-2 text-lg font-black">Postup odlehčené verze</h2>
@@ -156,20 +316,18 @@ export function LightenView() {
                 <li key={idx}>{s.text}</li>
               ))}
             </ol>
+            <button
+              type="button"
+              className="btn-ghost btn-sm mt-3 -ml-3"
+              onClick={async () => {
+                const id = await save();
+                if (id) router.push(`/varit/${id}`);
+              }}
+            >
+              <IconPot width={18} height={18} /> Vařit krok po kroku nahlas
+            </button>
           </div>
-
-          <div className="flex flex-wrap gap-2">
-            {savedId ? (
-              <Link href={`/kucharka/${savedId}`} className="btn-secondary">
-                <IconCheck width={18} height={18} /> Otevřít v kuchařce
-              </Link>
-            ) : (
-              <button type="button" className="btn-primary" onClick={save} data-testid="save-lightened">
-                Uložit do kuchařky
-              </button>
-            )}
-          </div>
-          <p className="text-muted text-center text-xs">Kalorické hodnoty jsou odhady, ne přesná nutriční data.</p>
+          <p className="text-muted text-center text-xs">Kalorie a živiny jsou odhady AI, ne přesná nutriční data.</p>
         </section>
       )}
     </>
