@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     system: LIGHTEN_SYSTEM,
     user: content,
     schema: LightenResponseSchema,
-    maxTokens: 6000,
+    maxTokens: 16000,
     onError: () => releaseAiCall(user.id),
   });
 }
