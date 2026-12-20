@@ -27,21 +27,35 @@ export async function streamStructured(opts: {
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
+      let stream: ReturnType<Anthropic["messages"]["stream"]> | undefined;
+      let chars = 0;
       try {
-        const stream = new Anthropic().messages.stream({
+        stream = new Anthropic().messages.stream({
           model: model(),
           max_tokens: opts.maxTokens,
           system: opts.system,
           messages: [{ role: "user", content: opts.user }],
           output_config: { format: zodOutputFormat(opts.schema) },
         });
-        stream.on("text", (delta) => controller.enqueue(encoder.encode(delta)));
+        stream.on("text", (delta: string) => {
+          chars += delta.length;
+          controller.enqueue(encoder.encode(delta));
+        });
         const message = await stream.finalMessage();
         if (message.stop_reason === "max_tokens") throw new Error("Odpověď modelu byla příliš dlouhá, zkuste to znovu.");
       } catch (error) {
-        console.error("[llm]", error);
+        const stop = stream?.currentMessage?.stop_reason ?? null;
+        console.error("[llm]", { stop_reason: stop, chars }, error);
         await opts.onError?.().catch((e) => console.error("[llm] releaseAiCall", e));
-        const message = error instanceof Error ? error.message : String(error);
+        // Prázdná odpověď (model odmítl nebo nic nevrátil) → srozumitelná hláška místo chyby parseru.
+        const message =
+          chars === 0
+            ? stop === "refusal"
+              ? "Tenhle obsah model odmítl zpracovat. Zkuste recept vložit jako text."
+              : "Model nevrátil žádnou odpověď. Zkuste to znovu, nebo recept vložte jako text."
+            : error instanceof Error
+              ? error.message
+              : String(error);
         controller.enqueue(encoder.encode(`${STREAM_ERROR}${message}`));
       }
       controller.close();
