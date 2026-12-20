@@ -38,3 +38,8 @@ export const sourceLabel: Record<string, string> = {
   lightened: "Odlehčený",
   manual: "Vlastní",
 };
+
+/** „1 porce“, „3 porce“, „6 porcí“. */
+export function porce(n: number): string {
+  return `${n} ${n >= 5 || n === 0 ? "porcí" : "porce"}`;
+}

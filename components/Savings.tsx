@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { porce } from "@/lib/format";
 import { formatKg, kgPerYear, savedPercent } from "@/lib/impact";
 import type { Nutrition } from "@/lib/types";
 
@@ -30,7 +31,7 @@ export function SavingsBadge({
         {original} → {lightened} kcal na porci{pct > 0 && <> · o {pct} % méně</>}
       </p>
       {servings > 1 && saved > 0 && (
-        <p className="text-muted text-xs">Celý recept ({servings} porce): −{saved * servings} kcal</p>
+        <p className="text-muted text-xs">Celý recept ({porce(servings)}): −{saved * servings} kcal</p>
       )}
     </div>
   );
