@@ -9,7 +9,7 @@ import { ImpactCard, NutritionTable, SavingsBadge } from "@/components/Savings";
 import { SubstitutionTable } from "@/components/SubstitutionTable";
 import { useToast } from "@/components/Toast";
 import { useLoad } from "@/hooks/useLoad";
-import { formatIngredient } from "@/lib/format";
+import { formatIngredient, porce } from "@/lib/format";
 import { resizeImage, type EncodedImage } from "@/lib/image-resize";
 import { savingsSummary } from "@/lib/impact";
 import { fetchStructured } from "@/lib/llm/client";
@@ -292,7 +292,7 @@ export function LightenView() {
               <p className="text-muted mt-3 text-sm font-bold">~{result.original.kcal_per_serving} kcal/porci</p>
             </div>
             <div className="card border-basil/40">
-              <h2 className="label text-basil">Odlehčená ({result.servings} porce)</h2>
+              <h2 className="label text-basil">Odlehčená ({porce(result.servings)})</h2>
               <ul className="flex flex-col gap-1 text-sm">
                 {result.lightened.ingredients.map((i, idx) => (
                   <li key={idx}>{formatIngredient(i)}</li>
