@@ -25,7 +25,15 @@ export type Lightening = {
   original_ingredients: Ingredient[];
   substitutions: Substitution[];
   total_kcal_saved_per_serving: number;
+  /** Odhad živin na porci (od verze Nutrimation; starší záznamy je nemají). */
+  original_nutrition?: Nutrition | null;
+  lightened_nutrition?: Nutrition | null;
+  /** Odkud recept přišel: vložený text, odkaz (s adresou), nebo fotka. */
+  input_kind?: "text" | "url" | "photo";
+  source_url?: string | null;
 };
+
+export type Nutrition = { protein_g: number; fat_g: number; carbs_g: number };
 
 export type Recipe = {
   id: string;

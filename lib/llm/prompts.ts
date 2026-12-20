@@ -1,4 +1,4 @@
-import type { LightenRequest, SuggestRequest } from "./schemas.ts";
+import type { SuggestRequest } from "./schemas.ts";
 
 const MEAL: Record<SuggestRequest["meal_type"], string> = {
   lunch: "oběd",
@@ -34,14 +34,22 @@ export function suggestUserPrompt(req: SuggestRequest): string {
   ].join("\n");
 }
 
-export const LIGHTEN_SYSTEM = `Jsi česká nutriční poradkyně a kuchařka. Dostaneš recept ve volném textu a vrátíš TÝŽ recept v méně kalorické verzi.
+export const LIGHTEN_SYSTEM = `Jsi česká nutriční poradkyně a kuchařka. Dostaneš recept (text, obsah webové stránky nebo fotku) a vrátíš TÝŽ recept ve zdravější, méně kalorické verzi.
+Cíl: člověk dál jí své oblíbené jídlo, jen s chytřejším složením. Chuť a charakter jídla jsou přednější než maximální úspora.
 Pravidla:
-- Zachovej charakter jídla a postup; měň jen suroviny za méně kalorické náhrady (30% šlehačka → 12% smetana, máslo → bílý jogurt, smažení → pečení, cukr → méně cukru nebo ovoce, majonéza → řecký jogurt, bílá mouka → celozrnná apod.).
-- Pro každou náhradu uveď odhad ušetřených kcal na porci a jednu větu o dopadu na chuť/konzistenci.
+- Nejdřív z podkladu vyčti recept (název, porce, suroviny s množstvím, postup). U fotky přečti text na obrázku; když je na fotce jen hotové jídlo, odhadni běžný recept. Na webové stránce ignoruj reklamy, komentáře a navigaci.
+- Pokud podklad žádný recept neobsahuje, nastav is_recipe na false a ostatní pole vyplň prázdně (prázdný název, nuly, prázdné seznamy).
+- Zachovej charakter jídla a postup; měň jen suroviny a techniku za lehčí varianty (30% šlehačka → 12% smetana nebo smetana s jogurtem, máslo → menší množství nebo jogurt, smažení → pečení nebo horkovzdušná fritéza, cukr → méně cukru nebo ovoce, majonéza → řecký jogurt, bílá mouka → celozrnná, tučné maso → libové apod.). Používej suroviny běžně dostupné v českých obchodech.
+- Pro každou náhradu uveď odhad ušetřených kcal na porci a jednu větu o dopadu na chuť a konzistenci.
 - Pokud některou surovinu není rozumné měnit, nech ji a do tabulky náhrad ji nedávej.
+- total_kcal_saved_per_serving = rozdíl kcal na porci mezi původní a odlehčenou verzí.
+- U obou verzí odhadni bílkoviny, tuky a sacharidy na porci.
 - Kroky odlehčené verze piš krátce (jeden úkon = jeden krok), česky, vhodné pro čtení nahlas; když krok obsahuje dobu, vyplň timer_seconds.
-- Odpovídej pouze česky. Kalorie jsou hrubé odhady.`;
+- Názvy surovin v 1. pádě malými písmeny. Odpovídej pouze česky. Kalorie a živiny jsou hrubé odhady.`;
 
-export function lightenUserPrompt(req: LightenRequest): string {
-  return `Recept k odlehčení:\n\n${req.recipe_text}`;
+/** Textová část zadání; fotka se k ní přidává jako obrázek (app/api/llm/lighten). */
+export function lightenUserPrompt(req: { recipe_text?: string; page_text?: string; url?: string; image?: unknown }): string {
+  if (req.image) return "Recept k odlehčení je na přiložené fotce.";
+  if (req.page_text) return `Recept k odlehčení ze stránky ${req.url ?? ""}:\n\n${req.page_text}`;
+  return `Recept k odlehčení:\n\n${req.recipe_text ?? ""}`;
 }
