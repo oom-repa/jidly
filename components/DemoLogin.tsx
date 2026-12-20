@@ -15,7 +15,7 @@ export function DemoLoginButtons({ compact = false }: { compact?: boolean }) {
     try {
       const { error } = await authClient.signIn.email({ email: login, password: DEMO_PASSWORD_INPUT });
       if (error) throw error;
-      window.location.replace("/co-uvarim");
+      window.location.replace("/odlehci");
     } catch {
       setError("Demo se teď nepodařilo otevřít, zkuste to prosím znovu.");
       setPending(null);

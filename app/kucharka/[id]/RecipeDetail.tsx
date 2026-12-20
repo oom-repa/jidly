@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Empty } from "@/components/Empty";
 import { IconArrowLeft, IconCart, IconHeart, IconPot, IconTimer, IconTrash } from "@/components/Icons";
 import { RecipeMeta } from "@/components/RecipeMeta";
+import { ImpactCard, NutritionTable, SavingsBadge } from "@/components/Savings";
 import { SubstitutionTable } from "@/components/SubstitutionTable";
 import { useToast } from "@/components/Toast";
 import { useLoad } from "@/hooks/useLoad";
@@ -20,7 +21,7 @@ export function RecipeDetail({ id }: { id: string }) {
     return (
       <Empty emoji="🫥" title="Recept nenalezen">
         <Link href="/kucharka" className="text-tomato font-bold underline">
-          Zpět do kuchařky
+          Zpět na Moje recepty
         </Link>
       </Empty>
     );
@@ -31,7 +32,7 @@ export function RecipeDetail({ id }: { id: string }) {
     <article className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <Link href="/kucharka" className="btn-ghost btn-sm -ml-3">
-          <IconArrowLeft width={18} height={18} /> Kuchařka
+          <IconArrowLeft width={18} height={18} /> Moje recepty
         </Link>
         <div className="flex items-center gap-1">
           {own && (
@@ -54,7 +55,7 @@ export function RecipeDetail({ id }: { id: string }) {
               aria-label="Smazat recept"
               className="text-muted hover:text-danger rounded-full p-2"
               onClick={async () => {
-                if (!confirm("Smazat recept z kuchařky?")) return;
+                if (!confirm("Smazat recept?")) return;
                 await repo?.deleteRecipe(recipe.id);
                 toast("Recept smazán");
                 router.replace("/kucharka");
@@ -77,8 +78,49 @@ export function RecipeDetail({ id }: { id: string }) {
         </div>
       </header>
 
-      <Link href={`/varit/${recipe.id}`} className="btn-primary w-full text-lg" data-testid="cook-button">
-        <IconPot /> Vařit (hands-free)
+      {recipe.lightening && (
+        <>
+          <SavingsBadge
+            original={recipe.lightening.original_kcal_per_serving ?? (recipe.kcal_estimate ?? 0) + recipe.lightening.total_kcal_saved_per_serving}
+            lightened={recipe.kcal_estimate ?? 0}
+            saved={recipe.lightening.total_kcal_saved_per_serving}
+            servings={recipe.servings}
+          />
+          <section className="card overflow-x-auto">
+            <h2 className="mb-2 text-lg font-black">Co jsme vyměnili</h2>
+            <SubstitutionTable rows={recipe.lightening.substitutions} />
+            {recipe.lightening.lightened_nutrition && (
+              <div className="mt-4">
+                <h3 className="font-black">Nutriční hodnoty</h3>
+                <NutritionTable original={recipe.lightening.original_nutrition} lightened={recipe.lightening.lightened_nutrition} />
+              </div>
+            )}
+            <details className="mt-3">
+              <summary className="text-muted cursor-pointer text-sm font-bold">Původní recept</summary>
+              {recipe.lightening.source_url && (
+                <a href={recipe.lightening.source_url} target="_blank" rel="noreferrer" className="text-tomato mt-2 block text-sm underline">
+                  {recipe.lightening.source_url}
+                </a>
+              )}
+              {recipe.lightening.original_ingredients.length > 0 && (
+                <ul className="text-muted mt-2 text-sm">
+                  {recipe.lightening.original_ingredients.map((i, idx) => (
+                    <li key={idx}>{formatIngredient(i)}</li>
+                  ))}
+                </ul>
+              )}
+              {recipe.lightening.input_kind !== "url" && recipe.lightening.input_kind !== "photo" && (
+                <pre className="text-muted mt-2 text-xs whitespace-pre-wrap">{recipe.lightening.original_text}</pre>
+              )}
+            </details>
+            <p className="text-muted mt-2 text-xs">Kalorie a živiny jsou odhady.</p>
+          </section>
+          <ImpactCard savedPerServing={recipe.lightening.total_kcal_saved_per_serving} />
+        </>
+      )}
+
+      <Link href={`/varit/${recipe.id}`} className="btn-secondary w-full" data-testid="cook-button">
+        <IconPot /> Vařit krok po kroku nahlas
       </Link>
 
       <section className="card">
@@ -128,22 +170,6 @@ export function RecipeDetail({ id }: { id: string }) {
         </ol>
       </section>
 
-      {recipe.lightening && (
-        <section className="card overflow-x-auto">
-          <h2 className="mb-1 text-lg font-black">Odlehčení</h2>
-          <p className="text-basil mb-3 font-bold">
-            Ušetří ~{recipe.lightening.total_kcal_saved_per_serving} kcal na porci
-            {recipe.lightening.original_kcal_per_serving !== null &&
-              ` (${recipe.lightening.original_kcal_per_serving} → ${recipe.kcal_estimate ?? "?"} kcal)`}
-          </p>
-          <SubstitutionTable rows={recipe.lightening.substitutions} />
-          <details className="mt-3">
-            <summary className="text-muted cursor-pointer text-sm font-bold">Původní recept</summary>
-            <pre className="text-muted mt-2 text-xs whitespace-pre-wrap">{recipe.lightening.original_text}</pre>
-          </details>
-          <p className="text-muted mt-2 text-xs">Kalorické hodnoty jsou odhady.</p>
-        </section>
-      )}
     </article>
   );
 }

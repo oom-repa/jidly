@@ -34,7 +34,7 @@ export function plural(n: number, one: string, few: string, many: string) {
 }
 
 export const sourceLabel: Record<string, string> = {
-  generated: "Co uvařím",
+  generated: "Ze spíže",
   lightened: "Odlehčený",
   manual: "Vlastní",
 };

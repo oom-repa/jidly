@@ -14,26 +14,28 @@ function strip(s: string) {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
-export function CookbookView() {
+export function CookbookView({ initialLightened = false }: { initialLightened?: boolean }) {
   const { signOut, user } = useRepo();
   const { data: recipes, loading, reload, repo } = useLoad((r) => r.listRecipes());
   const [q, setQ] = useState("");
   const [onlyFav, setOnlyFav] = useState(false);
+  const [onlyLight, setOnlyLight] = useState(initialLightened);
 
   const filtered = useMemo(() => {
     const list = recipes ?? [];
     const query = strip(q.trim());
     return list.filter((r) => {
       if (onlyFav && !r.is_favorite) return false;
+      if (onlyLight && r.source !== "lightened") return false;
       if (!query) return true;
       return strip(r.title).includes(query) || r.ingredients.some((i) => strip(i.name).includes(query));
     });
-  }, [recipes, q, onlyFav]);
+  }, [recipes, q, onlyFav, onlyLight]);
 
   return (
     <>
       <PageHeader
-        title="Moje kuchařka"
+        title="Moje recepty"
         subtitle={user?.email ?? "Uložené recepty"}
         action={
           <div className="flex items-center gap-1">
@@ -68,14 +70,24 @@ export function CookbookView() {
           <IconHeart filled={onlyFav} />
         </button>
       </div>
+      <div className="-mt-2 mb-4">
+        <button
+          type="button"
+          aria-pressed={onlyLight}
+          className={`chip ${onlyLight ? "border-basil text-basil" : "text-muted"}`}
+          onClick={() => setOnlyLight((v) => !v)}
+          data-testid="filter-lightened"
+        >
+          🏅 Jen odlehčené
+        </button>
+      </div>
 
       {loading ? (
         <p className="text-muted animate-pulse p-4 text-center">Načítám…</p>
       ) : filtered.length === 0 ? (
-        <Empty emoji="📖" title={recipes?.length ? "Nic nenalezeno" : "Kuchařka je prázdná"}>
-          Ulož si recept z <Link href="/co-uvarim" className="text-tomato font-bold underline">Co uvařím</Link>,{" "}
-          <Link href="/odlehci" className="text-tomato font-bold underline">Odlehči</Link> nebo{" "}
-          <Link href="/kucharka/novy" className="text-tomato font-bold underline">založ vlastní</Link>.
+        <Empty emoji="📖" title={recipes?.length ? "Nic nenalezeno" : "Zatím žádné recepty"}>
+          <Link href="/odlehci" className="text-tomato font-bold underline">Odlehčete</Link> svůj oblíbený recept a uložte ho, nebo{" "}
+          <Link href="/kucharka/novy" className="text-tomato font-bold underline">založte vlastní</Link>.
         </Empty>
       ) : (
         <ul className="flex flex-col gap-3" data-testid="cookbook-list">
@@ -89,6 +101,9 @@ export function CookbookView() {
                   </span>
                 </div>
                 <RecipeMeta time_min={r.time_min} servings={r.servings} kcal={r.kcal_estimate} />
+                {r.lightening && r.lightening.total_kcal_saved_per_serving > 0 && (
+                  <p className="text-basil mt-1 text-sm font-extrabold">🏅 −{r.lightening.total_kcal_saved_per_serving} kcal na porci</p>
+                )}
               </Link>
               <div className="flex flex-col items-end gap-2">
                 <button

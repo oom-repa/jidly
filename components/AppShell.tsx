@@ -4,14 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useRepo } from "@/lib/repo/provider";
-import { IconBook, IconCart, IconFeather, IconPantry, IconPot } from "./Icons";
+import { Logo } from "./Logo";
+import { IconBook, IconCart, IconFeather, IconMore } from "./Icons";
 
+// Hlavní je odlehčení receptu; spíž, návrhy ze spíže a vaření nahlas jsou vedlejší funkce pod „Další“.
 const NAV = [
-  { href: "/spiz", label: "Spíž", Icon: IconPantry },
-  { href: "/co-uvarim", label: "Co uvařím", Icon: IconPot },
-  { href: "/odlehci", label: "Odlehči", Icon: IconFeather },
-  { href: "/kucharka", label: "Kuchařka", Icon: IconBook },
-  { href: "/nakup", label: "Nákup", Icon: IconCart },
+  { href: "/odlehci", label: "Odlehčit", Icon: IconFeather, also: [] as string[] },
+  { href: "/kucharka", label: "Moje recepty", Icon: IconBook, also: [] },
+  { href: "/nakup", label: "Nákup", Icon: IconCart, also: [] },
+  { href: "/dalsi", label: "Další", Icon: IconMore, also: ["/spiz", "/co-uvarim"] },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -26,7 +27,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col">
       <main className="flex-1 px-4 pt-2 pb-28 sm:px-6">
         {pathname !== "/o-demu" && (
-          <div className="mb-1 flex justify-end">
+          <div className="mb-1 flex items-center justify-between pt-1">
+            <Link href="/odlehci" aria-label="Nutrimation – odlehčit recept">
+              <Logo size={28} />
+            </Link>
             <Link href="/o-demu" className="text-muted text-xs font-bold underline">
               O tomto demu
             </Link>
@@ -39,9 +43,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         className="border-line bg-surface/95 fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur supports-[backdrop-filter]:bg-surface/80"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        <ul className="mx-auto grid max-w-3xl grid-cols-5">
-          {NAV.map(({ href, label, Icon }) => {
-            const active = pathname === href || pathname.startsWith(href + "/");
+        <ul className="mx-auto grid max-w-3xl grid-cols-4">
+          {NAV.map(({ href, label, Icon, also }) => {
+            const active = [href, ...also].some((h) => pathname === h || pathname.startsWith(h + "/"));
             return (
               <li key={href}>
                 <Link

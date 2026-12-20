@@ -9,30 +9,31 @@ export const metadata: Metadata = { title: "O tomto demu" };
 
 // Stejný text je v README, sekce „Demo“. Při změně upravit obojí.
 const WORKS = [
-  "Spíž: přidávání a odebírání surovin s našeptávačem, nastavitelné základní potraviny (sůl, olej…).",
-  "Co uvařím: skutečné návrhy receptů od AI (Claude) podle spíže a předvoleb, s vyznačením, co chybí.",
-  "Odlehči recept: AI přepíše vložený recept na lehčí a ukáže tabulku náhrad s ušetřenými kaloriemi.",
-  "Režim vaření: čtení nahlas, hlasové povely „další / zpět / opakuj / ingredience“, časovače, displej nezhasíná.",
-  "Kuchařka (uložené recepty, hledání, oblíbené) a nákupní seznam se zaškrtáváním.",
-  "Smyčka zásob: koupené z nákupu jedním klikem do spíže, po dovaření odebrání toho, co došlo.",
+  "Odlehčení receptu (hlavní funkce): vložíte text, odkaz na stránku s receptem nebo fotku a AI (Claude) vrátí týž recept v lehčí verzi.",
+  "Savings Badge: ušetřené kalorie na porci i na celý recept a procento úspory.",
+  "Tabulka náhrad s dopadem na chuť, srovnání surovin, bílkovin, tuků a sacharidů a postup odlehčené verze.",
+  "„Malá změna, velká proměna“: kolik by úspora udělala za rok, když jídlo jíte 1–7× týdně.",
+  "Suroviny odlehčené verze jedním klikem do nákupního seznamu; uložení do Mých receptů s filtrem „Jen odlehčené“ a souhrnem úspor.",
+  "Navíc (v menu Další): rychlovka ze spíže (návrh receptů z toho, co je doma), spíž, vaření krok po kroku nahlas s hlasovými povely a časovači.",
   "Tlačítko „Přegenerovat demo data“ vrátí demo účet do výchozího stavu.",
 ];
 
 const SIMULATED = [
-  "Data v demu jsou vymyšlená: ukázkové recepty, spíž a nákupní seznam se založí samy.",
-  "Kalorie jsou odhady AI, ne výživová databáze.",
-  "Nákupní seznam nejde odeslat do obchodu, jen zkopírovat jako text (napojení na obchody zatím chybí).",
-  "Spíž se neplní z účtenek a nehlídá trvanlivost; zatím chybí.",
-  "Hlas a čtení nahlas závisí na prohlížeči (nejlépe Chrome; v Safari a Firefoxu hlasové povely nemusí fungovat).",
+  "Data v demu jsou vymyšlená: ukázkové recepty (i dva odlehčené), spíž a nákupní seznam se založí samy.",
+  "Kalorie a živiny jsou odhady AI, ne vlastní nutriční databáze; ta zatím chybí.",
+  "Odkaz funguje u veřejných stránek; některé weby automatické načtení blokují, pak pomůže vložit recept jako text.",
+  "Nákupní seznam nejde odeslat do e-shopu, jen zkopírovat jako text.",
+  "Spíž se neplní z účtenek; zatím chybí. Placená verze, limity receptů za měsíc a reklamy nejsou.",
+  "Hlas a čtení nahlas závisí na prohlížeči (nejlépe Chrome).",
   "Volání AI má denní strop, aby ukázka nic nestála navíc.",
 ];
 
 const STEPS = [
   "Na úvodní stránce klikněte na „Vyzkoušet jako kuchařka Jana“.",
-  "Ve Spíži přidejte pár surovin, pak v „Co uvařím“ nechte navrhnout recepty a chybějící suroviny pošlete do nákupu.",
-  "V Nákupu odškrtněte položky a tlačítkem „Do spíže“ je přesuňte domů.",
-  "Recept uložte a spusťte „Vařit“: řekněte „další“, spusťte časovač; na konci odeberte ze spíže, co došlo.",
-  "V „Odlehči“ vložte vlastní recept a ukažte tabulku náhrad.",
+  "V „Odlehčit“ klikněte na „Vložit ukázku“ a „Odlehčit“, nebo vložte odkaz na recept z webu či fotku z kuchařky.",
+  "Ukažte Savings Badge, tabulku náhrad, nutriční hodnoty a posuvník „Malá změna, velká proměna“.",
+  "Recept uložte a suroviny pošlete do Nákupu; v Mých receptech zapněte „Jen odlehčené“.",
+  "Navíc: u receptu spusťte „Vařit krok po kroku nahlas“ a řekněte „další“.",
 ];
 
 export default async function AboutDemoPage() {
@@ -40,13 +41,14 @@ export default async function AboutDemoPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-5 py-8">
       <header>
-        <Link href={user ? "/co-uvarim" : "/"} className="text-muted text-sm underline">
+        <Link href={user ? "/odlehci" : "/"} className="text-muted text-sm underline">
           ← {user ? "Zpět do appky" : "Úvodní stránka"}
         </Link>
         <h1 className="h1 mt-3">O tomto demu</h1>
         <p className="mt-2">
-          Jídly jsou kuchařka naruby: místo hledání receptu začnete tím, co máte doma. Appka z toho navrhne jídla, chybějící
-          suroviny dá do nákupního seznamu, umí odlehčit vlastní recept a u plotny vás provede hlasem.
+          Nutrimation odlehčí jakýkoliv recept: vložíte text, odkaz nebo fotku a dostanete zdravější verzi oblíbeného jídla
+          s přehledem ušetřených kalorií, nutričními hodnotami a nákupním seznamem. Navíc umí navrhnout jídlo ze spíže
+          a provést vařením nahlas.
         </p>
       </header>
 
