@@ -1,4 +1,4 @@
-import type { Ingredient } from "@/lib/types";
+import type { Ingredient, Recipe } from "@/lib/types";
 
 export function formatAmount(i: Ingredient): string {
   const parts: string[] = [];
@@ -42,4 +42,9 @@ export const sourceLabel: Record<string, string> = {
 /** „1 porce“, „3 porce“, „6 porcí“. */
 export function porce(n: number): string {
   return `${n} ${n >= 5 || n === 0 ? "porcí" : "porce"}`;
+}
+
+/** Uložený recept jako text pro „Odlehčit“ (název, porce, suroviny, postup). */
+export function recipeToText(r: Pick<Recipe, "title" | "servings" | "ingredients" | "steps">): string {
+  return [`${r.title} (${porce(r.servings)})`, r.ingredients.map(formatIngredient).join(", "), ...r.steps.map((s, i) => `${i + 1}. ${s.text}`)].join("\n");
 }

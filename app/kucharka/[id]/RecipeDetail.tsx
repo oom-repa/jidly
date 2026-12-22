@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Empty } from "@/components/Empty";
-import { IconArrowLeft, IconCart, IconHeart, IconPot, IconTimer, IconTrash } from "@/components/Icons";
+import { IconArrowLeft, IconCart, IconFeather, IconHeart, IconPot, IconTimer, IconTrash } from "@/components/Icons";
 import { RecipeMeta } from "@/components/RecipeMeta";
 import { ImpactCard, NutritionTable, SavingsBadge } from "@/components/Savings";
 import { SubstitutionTable } from "@/components/SubstitutionTable";
@@ -117,6 +117,12 @@ export function RecipeDetail({ id }: { id: string }) {
           </section>
           <ImpactCard savedPerServing={recipe.lightening.total_kcal_saved_per_serving} />
         </>
+      )}
+
+      {!recipe.lightening && (
+        <Link href={`/odlehci?recept=${recipe.id}`} className="btn-primary w-full" data-testid="lighten-recipe">
+          <IconFeather /> Odlehčit
+        </Link>
       )}
 
       <Link href={`/varit/${recipe.id}`} className="btn-secondary w-full" data-testid="cook-button">

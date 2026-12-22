@@ -45,7 +45,8 @@ test("nevalidní odpověď modelu neprojde", () => {
 test("Odlehči: náhrady a ušetřené kcal", () => {
   const raw = {
     is_recipe: true,
-    title: "Kuře na smetaně",
+    original_title: "Kuře na smetaně",
+    title: "Kuře na smetaně z 12% smetany",
     servings: 4,
     time_min: null,
     original: { ingredients: [{ name: "šlehačka 30%", amount: 250, unit: "ml" }], kcal_per_serving: 820.2, nutrition: { protein_g: 40.4, fat_g: 55.6, carbs_g: 20 } },
