@@ -81,7 +81,8 @@ const NutritionSchema = z.object({
 
 export const LightenResponseSchema = z.object({
   is_recipe: z.boolean().describe("false, pokud vstup neobsahuje žádný recept (pak ostatní pole vyplň prázdně)"),
-  title: z.string().describe("Název receptu (odvoď z textu)"),
+  original_title: z.string().describe("Název původního receptu přesně podle podkladu; když chybí, odvoď ho"),
+  title: z.string().describe("Název odlehčené verze"),
   servings: z.number().describe("Počet porcí (odhadni, pokud není uvedeno)"),
   time_min: z.number().nullable(),
   original: z.object({

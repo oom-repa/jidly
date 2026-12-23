@@ -9,7 +9,7 @@ import { ImpactCard, NutritionTable, SavingsBadge } from "@/components/Savings";
 import { SubstitutionTable } from "@/components/SubstitutionTable";
 import { useToast } from "@/components/Toast";
 import { useLoad } from "@/hooks/useLoad";
-import { formatIngredient, porce } from "@/lib/format";
+import { formatIngredient, porce, recipeToText } from "@/lib/format";
 import { resizeImage, type EncodedImage } from "@/lib/image-resize";
 import { savingsSummary } from "@/lib/impact";
 import { fetchStructured } from "@/lib/llm/client";
@@ -29,13 +29,16 @@ const MODES: { id: Mode; label: string; emoji: string }[] = [
   { id: "photo", label: "Fotka", emoji: "📷" },
 ];
 
-export function LightenView() {
+/** `recipeId` = uložený recept z kuchařky, kterým se předvyplní text. */
+export function LightenView({ recipeId }: { recipeId?: string }) {
   const toast = useToast();
   const router = useRouter();
   const { repo } = useRepo();
   const { data: recipes, reload: reloadRecipes } = useLoad((r) => r.listRecipes(), []);
   const [mode, setMode] = useState<Mode>("text");
-  const [text, setText] = useState("");
+  const { data: stored } = useLoad((r) => (recipeId ? r.getRecipe(recipeId) : Promise.resolve(null)), [recipeId ?? ""]);
+  const [typed, setText] = useState<string | null>(null);
+  const text = typed ?? (stored ? recipeToText(stored) : "");
   const [url, setUrl] = useState("");
   const [image, setImage] = useState<EncodedImage | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -284,6 +287,9 @@ export function LightenView() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="card">
               <h2 className="label">Původní</h2>
+              <p className="mb-2 font-black" data-testid="original-title">
+                {result.original_title}
+              </p>
               <ul className="flex flex-col gap-1 text-sm">
                 {result.original.ingredients.map((i, idx) => (
                   <li key={idx}>{formatIngredient(i)}</li>
@@ -293,6 +299,7 @@ export function LightenView() {
             </div>
             <div className="card border-basil/40">
               <h2 className="label text-basil">Odlehčená ({porce(result.servings)})</h2>
+              <p className="mb-2 font-black">{result.title}</p>
               <ul className="flex flex-col gap-1 text-sm">
                 {result.lightened.ingredients.map((i, idx) => (
                   <li key={idx}>{formatIngredient(i)}</li>
