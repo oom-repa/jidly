@@ -9,11 +9,11 @@ export const metadata: Metadata = { title: "O tomto demu" };
 
 // Stejný text je v README, sekce „Demo“. Při změně upravit obojí.
 const WORKS = [
-  "Odlehčení receptu (hlavní funkce): vložíte text, odkaz na stránku s receptem nebo fotku a AI (Claude) vrátí týž recept v lehčí verzi.",
+  "Odlehčení receptu (hlavní funkce): napíšete název jídla nebo vložíte text, odkaz na stránku s receptem či fotku a AI (Claude) vrátí týž recept v lehčí verzi. Z názvu se vezme běžná receptura.",
   "Savings Badge: ušetřené kalorie na porci i na celý recept a procento úspory.",
   "Tabulka náhrad s dopadem na chuť, srovnání surovin, bílkovin, tuků a sacharidů a postup odlehčené verze.",
   "„Malá změna, velká proměna“: kolik by úspora udělala za rok, když jídlo jíte 1–7× týdně.",
-  "Suroviny odlehčené verze jedním klikem do nákupního seznamu; uložení do Mých receptů s filtrem „Jen odlehčené“ a souhrnem úspor.",
+  "Volba počtu porcí s přepočtem surovin; suroviny i s množstvím jedním klikem do nákupního seznamu, stejné se sečtou; uložení do Mých receptů s filtrem „Jen odlehčené“ a souhrnem úspor.",
   "Navíc (v menu Další): rychlovka ze spíže (návrh receptů z toho, co je doma), spíž, vaření krok po kroku nahlas s hlasovými povely a časovači.",
   "Tlačítko „Přegenerovat demo data“ vrátí demo účet do výchozího stavu.",
 ];

@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   if (!user) return Response.json({ error: "Nepřihlášený uživatel" }, { status: 401 });
   const parsed = LightenRequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success)
-    return Response.json({ error: "Vložte recept (aspoň pár řádků), odkaz, nebo fotku do 3 MB." }, { status: 400 });
+    return Response.json({ error: "Vložte recept, název jídla, odkaz, nebo fotku do 3 MB." }, { status: 400 });
   const req = parsed.data;
 
   let pageText: string | undefined;

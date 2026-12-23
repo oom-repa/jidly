@@ -21,7 +21,7 @@ Většina lidí, kteří chtějí jíst zdravěji nebo zhubnout, nechce opustit 
 Lidé, kteří vaří doma podle běžných receptů a chtějí jíst lehčeji bez radikální změny jídelníčku.
 
 ### Co má appka dělat (hlavní průchod)
-- Vložit recept jakkoliv: volný text, odkaz na stránku s receptem, fotka (kuchařka, kartička, screenshot).
+- Vložit recept jakkoliv: jen název jídla, volný text, odkaz na stránku s receptem, fotka (kuchařka, kartička, screenshot).
 - Dostat týž recept v lehčí verzi: zachovaná chuť a charakter jídla, měněné jen suroviny a technika.
 - Savings Badge: ušetřené kalorie na porci a na celý recept, procento úspory.
 - Tabulka náhrad (původně → náhrada, ušetřené kcal, dopad na chuť), srovnání surovin a základní nutriční analýza (bílkoviny, tuky, sacharidy).
@@ -68,11 +68,11 @@ Nutrimation odlehčí jakýkoliv recept: vložíte text, odkaz nebo fotku a dost
 **Role:** jedna, kuchařka (demo účet „kuchařka Jana“). Vidí odlehčené recepty s ušetřenými kaloriemi, statistiku úspor a nákupní seznam; navíc spíž, návrhy jídel a vaření nahlas. Každý uživatel vidí jen svá data.
 
 **Co opravdu funguje**
-- Odlehčení receptu (hlavní funkce): vložíte text, odkaz na stránku s receptem nebo fotku a AI (Claude) vrátí týž recept v lehčí verzi.
+- Odlehčení receptu (hlavní funkce): napíšete název jídla nebo vložíte text, odkaz na stránku s receptem či fotku a AI (Claude) vrátí týž recept v lehčí verzi. Z názvu se vezme běžná receptura.
 - Savings Badge: ušetřené kalorie na porci i na celý recept a procento úspory.
 - Tabulka náhrad s dopadem na chuť, srovnání surovin, bílkovin, tuků a sacharidů a postup odlehčené verze.
 - „Malá změna, velká proměna“: kolik by úspora udělala za rok, když jídlo jíte 1–7× týdně.
-- Suroviny odlehčené verze jedním klikem do nákupního seznamu; uložení do Mých receptů s filtrem „Jen odlehčené“ a souhrnem úspor.
+- Volba počtu porcí s přepočtem surovin; suroviny i s množstvím jedním klikem do nákupního seznamu, stejné se sečtou; uložení do Mých receptů s filtrem „Jen odlehčené“ a souhrnem úspor.
 - Navíc (v menu Další): rychlovka ze spíže (návrh receptů z toho, co je doma), spíž, vaření krok po kroku nahlas s hlasovými povely a časovači.
 - Tlačítko „Přegenerovat demo data“ vrátí demo účet do výchozího stavu.
 

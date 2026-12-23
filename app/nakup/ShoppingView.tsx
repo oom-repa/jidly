@@ -6,6 +6,7 @@ import { IconCheck, IconPlus, IconX } from "@/components/Icons";
 import { PageHeader } from "@/components/PageHeader";
 import { useToast } from "@/components/Toast";
 import { useLoad } from "@/hooks/useLoad";
+import { formatAmount } from "@/lib/format";
 import { shoppingListText } from "@/lib/pantry-loop";
 
 export function ShoppingView() {
@@ -19,7 +20,7 @@ export function ShoppingView() {
   async function add(e: FormEvent) {
     e.preventDefault();
     if (!v.trim()) return;
-    await repo.addShoppingItems([v]);
+    await repo.addShoppingItems([{ name: v, amount: null, unit: null }]);
     setV("");
     await reload();
   }
@@ -119,6 +120,11 @@ export function ShoppingView() {
                 {it.checked && <IconCheck width={16} height={16} strokeWidth={3} />}
               </button>
               <span className={`flex-1 font-semibold ${it.checked ? "text-muted line-through" : ""}`}>{it.name}</span>
+              {formatAmount(it) && (
+                <span className={`text-sm font-bold whitespace-nowrap ${it.checked ? "text-muted line-through" : "text-muted"}`} data-testid="shopping-amount">
+                  {formatAmount(it)}
+                </span>
+              )}
               <button
                 type="button"
                 aria-label={`Odebrat ${it.name}`}

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Empty } from "@/components/Empty";
 import { ThumbsRating } from "@/components/Feedback";
-import { IconCart, IconCheck, IconPot } from "@/components/Icons";
+import { IconCart, IconCheck, IconFeather, IconPot } from "@/components/Icons";
 import { PageHeader } from "@/components/PageHeader";
 import { RecipeMeta } from "@/components/RecipeMeta";
 import { useToast } from "@/components/Toast";
@@ -15,6 +16,7 @@ import { fetchStructured } from "@/lib/llm/client";
 import { normalizeSuggest } from "@/lib/llm/normalize";
 import { SuggestResponseSchema, type SuggestRequest, type SuggestedRecipe } from "@/lib/llm/schemas";
 import { detectTimerSeconds } from "@/lib/timer-detect";
+import type { Ingredient } from "@/lib/types";
 
 const PREFS_KEY = "jidly:prefs";
 type Prefs = Pick<SuggestRequest, "servings" | "max_time_min" | "meal_type" | "diet">;
@@ -185,9 +187,9 @@ export function SuggestView() {
                 toast("Uloženo do Mých receptů");
                 return saved.id;
               }}
-              onShop={async (names) => {
-                await repo.addShoppingItems(names);
-                toast(`${names.length} položek v nákupním seznamu`);
+              onShop={async (missing) => {
+                await repo.addShoppingItems(missing);
+                toast(`${missing.length} položek v nákupním seznamu`);
               }}
             />
           ))}
@@ -205,12 +207,26 @@ function SuggestedCard({
 }: {
   recipe: SuggestedRecipe;
   onSave: () => Promise<string | undefined>;
-  onShop: (names: string[]) => Promise<void>;
+  onShop: (missing: Ingredient[]) => Promise<void>;
 }) {
+  const router = useRouter();
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [shopped, setShopped] = useState(false);
   const [open, setOpen] = useState(false);
   const missing = r.ingredients.filter((i) => !i.have);
+
+  async function save() {
+    if (savedId) return savedId;
+    setSaving(true);
+    try {
+      const id = await onSave();
+      if (id) setSavedId(id);
+      return id;
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <article className="card animate-pop flex flex-col gap-3" data-testid="recipe-card">
@@ -266,14 +282,25 @@ function SuggestedCard({
             type="button"
             className="btn-primary btn-sm"
             data-testid="save-recipe"
-            onClick={async () => {
-              const id = await onSave();
-              if (id) setSavedId(id);
-            }}
+            disabled={saving}
+            onClick={save}
           >
             Uložit do Mých receptů
           </button>
         )}
+        {/* Návrh se nejdřív uloží, ať se odchodem na Odlehčit neztratí; tam se předvyplní jako recept z kuchařky. */}
+        <button
+          type="button"
+          className="btn-secondary btn-sm"
+          data-testid="lighten-suggestion"
+          disabled={saving}
+          onClick={async () => {
+            const id = await save();
+            if (id) router.push(`/odlehci?recept=${id}`);
+          }}
+        >
+          <IconFeather width={18} height={18} /> {savedId ? "Odlehčit" : "Uložit a odlehčit"}
+        </button>
         {missing.length > 0 && (
           <button
             type="button"
@@ -281,7 +308,7 @@ function SuggestedCard({
             data-testid="add-missing"
             disabled={shopped}
             onClick={async () => {
-              await onShop(missing.map((m) => m.name));
+              await onShop(missing.map(({ name, amount, unit }) => ({ name, amount, unit })));
               setShopped(true);
             }}
           >

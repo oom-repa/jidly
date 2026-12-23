@@ -187,7 +187,11 @@ export const DEMO_RECIPES: DemoRecipe[] = [
 ];
 
 export const DEMO_PANTRY = ["brambory", "vejce", "mrkev", "cibule", "kuřecí stehna", "mléko"];
-export const DEMO_SHOPPING = ["ovesné vločky", "jablka", "majoránka"];
+export const DEMO_SHOPPING: [name: string, amount: number | null, unit: string | null][] = [
+  ["ovesné vločky", 500, "g"],
+  ["jablka", 4, "ks"],
+  ["majoránka", null, null],
+];
 
 
 /** Okamžik před `days` dny (a `hours` hodinami) od `now`, jako ISO řetězec pro timestamptz. */
