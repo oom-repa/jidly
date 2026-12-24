@@ -8,7 +8,7 @@ Dřív se appka jmenovala Jídly (kuchařka naruby); repo, Vercel projekt i data
 
 Vyzkoušení: na přihlašovací stránce tlačítko „Vyzkoušet jako kuchařka Jana“ (jedno kliknutí), ručně jméno `kuchařka Jana` nebo `demo` a heslo `demo`. Server demo jméno přeloží na demo účet `kucharka@jidly-demo.cz` a jeho skutečné heslo odvodí z `DATABASE_URL` (`lib/demo-account.ts`); účet se při prvním přihlášení založí sám, bez registrace. Původní účet `demo@jidly-demo.cz` s heslem z env `DEMO_PASSWORD` zůstává jako záloha.
 
-Každý uživatel, který ještě nemá vlastní recepty, dostane po přihlášení jednou ukázková data (5 receptů, z toho 2 odlehčené, spíž, nákupní seznam; obsah `lib/demo-seed.ts`, datumy relativně k dnešku, zakládání `lib/demo-data.ts`, značka v tabulce `demo_seeded`). Demo účet je umí na stránce „O tomto demu“ tlačítkem „Přegenerovat demo data“ smazat a nahrát znovu. Automatické testy (`tests/`) databázi nepoužívají, takže v demu nic nezanechají.
+Každý uživatel, který ještě nemá vlastní recepty, dostane po přihlášení jednou ukázková data (5 receptů, z toho 2 odlehčené, historie odlehčení, spíž, nákupní seznam; obsah `lib/demo-seed.ts`, datumy relativně k dnešku, zakládání `lib/demo-data.ts`, značka v tabulce `demo_seeded`). Demo účet je umí na stránce „O tomto demu“ tlačítkem „Přegenerovat demo data“ smazat a nahrát znovu. Automatické testy (`tests/`) databázi nepoužívají, takže v demu nic nezanechají.
 
 ## Kontext
 
@@ -79,10 +79,11 @@ Nutrimation odlehčí jakýkoliv recept: vložíte text, odkaz nebo fotku a dost
 - Tlačítko „Přegenerovat demo data“ vrátí demo účet do výchozího stavu.
 
 **Co je simulované nebo zatím chybí**
-- Data v demu jsou vymyšlená: ukázkové recepty (i dva odlehčené), spíž a nákupní seznam se založí samy.
+- Data v demu jsou vymyšlená: ukázkové recepty (i dva odlehčené), historie, spíž a nákupní seznam se založí samy.
 - Kalorie a živiny jsou odhady AI, ne vlastní nutriční databáze; ta zatím chybí.
 - Odkaz funguje u veřejných stránek; některé weby automatické načtení blokují, pak pomůže vložit recept jako text.
 - Nákupní seznam nejde odeslat do e-shopu, jen zkopírovat jako text.
+- Veřejný odkaz na recept je zatím jen atrapa; recept jde poslat jako text.
 - Spíž se neplní z účtenek; zatím chybí. Placená verze, limity receptů za měsíc a reklamy nejsou.
 - Hlas a čtení nahlas závisí na prohlížeči (nejlépe Chrome).
 - Volání AI má denní strop, aby ukázka nic nestála navíc.

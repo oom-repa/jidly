@@ -9,6 +9,7 @@ import { LightenHistory } from "@/components/LightenHistory";
 import { PageHeader } from "@/components/PageHeader";
 import { ImpactCard, NutritionTable, SavingsBadge } from "@/components/Savings";
 import { ServingsStepper } from "@/components/ServingsStepper";
+import { PublicLinkButton } from "@/components/PublicLinkButton";
 import { ShareButton } from "@/components/ShareButton";
 import { SubstitutionTable } from "@/components/SubstitutionTable";
 import { useToast } from "@/components/Toast";
@@ -356,6 +357,7 @@ export function LightenView({ recipeId }: { recipeId?: string }) {
                 base_servings: result.servings,
               }}
             />
+            <PublicLinkButton className="btn-ghost btn-sm w-full" />
           </div>
 
           <div className="card overflow-x-auto">

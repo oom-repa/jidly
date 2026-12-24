@@ -21,10 +21,11 @@ const WORKS = [
 ];
 
 const SIMULATED = [
-  "Data v demu jsou vymyšlená: ukázkové recepty (i dva odlehčené), spíž a nákupní seznam se založí samy.",
+  "Data v demu jsou vymyšlená: ukázkové recepty (i dva odlehčené), historie, spíž a nákupní seznam se založí samy.",
   "Kalorie a živiny jsou odhady AI, ne vlastní nutriční databáze; ta zatím chybí.",
   "Odkaz funguje u veřejných stránek; některé weby automatické načtení blokují, pak pomůže vložit recept jako text.",
   "Nákupní seznam nejde odeslat do e-shopu, jen zkopírovat jako text.",
+  "Veřejný odkaz na recept je zatím jen atrapa; recept jde poslat jako text.",
   "Spíž se neplní z účtenek; zatím chybí. Placená verze, limity receptů za měsíc a reklamy nejsou.",
   "Hlas a čtení nahlas závisí na prohlížeči (nejlépe Chrome).",
   "Volání AI má denní strop, aby ukázka nic nestála navíc.",

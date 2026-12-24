@@ -9,6 +9,7 @@ import { IconArrowLeft, IconFeather, IconHeart, IconPot, IconTimer, IconTrash } 
 import { RecipeMeta } from "@/components/RecipeMeta";
 import { ImpactCard, NutritionTable, SavingsBadge } from "@/components/Savings";
 import { ServingsStepper } from "@/components/ServingsStepper";
+import { PublicLinkButton } from "@/components/PublicLinkButton";
 import { ShareButton } from "@/components/ShareButton";
 import { SubstitutionTable } from "@/components/SubstitutionTable";
 import { useToast } from "@/components/Toast";
@@ -162,6 +163,8 @@ export function RecipeDetail({ id }: { id: string }) {
       <Link href={`/varit/${recipe.id}${servings === recipe.servings ? "" : `?porce=${servings}`}`} className="btn-secondary w-full" data-testid="cook-button">
         <IconPot /> Vařit krok po kroku nahlas
       </Link>
+
+      <PublicLinkButton className="btn-ghost btn-sm w-full" />
 
       <ServingsStepper value={servings} base={recipe.lightening?.base_servings ?? recipe.servings} onChange={setChosen} />
 

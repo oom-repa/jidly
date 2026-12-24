@@ -78,7 +78,7 @@ export const aiUsage = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.day] })],
 );
 
-/** Historie odlehčení (migrations/007), limit v lib/history.ts. */
+/** Historie odlehčení (tabulka v migrations/001), limit v lib/history.ts. */
 export const lightenHistory = pgTable("lighten_history", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: text("user_id").notNull(),
