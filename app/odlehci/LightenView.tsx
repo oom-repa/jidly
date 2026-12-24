@@ -2,16 +2,20 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AddToShoppingButton } from "@/components/AddToShoppingButton";
 import { IconCheck, IconFeather, IconPot } from "@/components/Icons";
+import { LightenHistory } from "@/components/LightenHistory";
 import { PageHeader } from "@/components/PageHeader";
 import { ImpactCard, NutritionTable, SavingsBadge } from "@/components/Savings";
 import { ServingsStepper } from "@/components/ServingsStepper";
+import { PublicLinkButton } from "@/components/PublicLinkButton";
+import { ShareButton } from "@/components/ShareButton";
 import { SubstitutionTable } from "@/components/SubstitutionTable";
 import { useToast } from "@/components/Toast";
 import { useLoad } from "@/hooks/useLoad";
 import { formatIngredient, porce, recipeToText } from "@/lib/format";
+import type { HistoryInput } from "@/lib/history";
 import { resizeImage, type EncodedImage } from "@/lib/image-resize";
 import { savingsSummary } from "@/lib/impact";
 import { fetchStructured } from "@/lib/llm/client";
@@ -25,7 +29,7 @@ const EXAMPLE = `Smetanové kuřecí penne (4 porce)
 500 g kuřecích prsou, 400 g penne, 250 ml 30% smetany ke šlehání, 50 g másla, 100 g parmazánu, 2 stroužky česneku, 200 g žampionů, sůl, pepř.
 Těstoviny uvařte. Kuře nakrájejte a osmahněte na másle, přidejte žampiony a česnek, restujte 5 minut. Zalijte smetanou, vařte 10 minut, vmíchejte parmazán a těstoviny.`;
 
-type Mode = "text" | "url" | "photo";
+type Mode = HistoryInput["kind"];
 const MODES: { id: Mode; label: string; emoji: string }[] = [
   { id: "text", label: "Text", emoji: "📝" },
   { id: "url", label: "Odkaz", emoji: "🔗" },
@@ -38,6 +42,11 @@ export function LightenView({ recipeId }: { recipeId?: string }) {
   const router = useRouter();
   const { repo } = useRepo();
   const { data: recipes, reload: reloadRecipes } = useLoad((r) => r.listRecipes(), []);
+  const { data: history, reload: reloadHistory } = useLoad((r) => r.listLightenHistory(), []);
+  /** Záznam historie k zobrazenému výsledku (promise: zápis může ještě běžet). */
+  const historyId = useRef<Promise<string | null>>(Promise.resolve(null));
+  const resultRef = useRef<HTMLElement>(null);
+  const [opened, setOpened] = useState(0);
   const [mode, setMode] = useState<Mode>("text");
   const { data: stored } = useLoad((r) => (recipeId ? r.getRecipe(recipeId) : Promise.resolve(null)), [recipeId ?? ""]);
   const [typed, setText] = useState<string | null>(null);
@@ -49,13 +58,48 @@ export function LightenView({ recipeId }: { recipeId?: string }) {
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<LightenResponse | null>(null);
-  const [input, setInput] = useState<{ kind: Mode; original: string; url: string | null } | null>(null);
+  const [input, setInput] = useState<HistoryInput | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [servings, setServings] = useState(DEFAULT_SERVINGS);
   const originalIngredients = result ? scaleIngredients(result.original.ingredients, result.servings, servings) : [];
   const lightenedIngredients = result ? scaleIngredients(result.lightened.ingredients, result.servings, servings) : [];
 
   const summary = savingsSummary(recipes ?? []);
+
+  // Výsledek otevřený z historie je nad seznamem, posuneme na něj.
+  useEffect(() => {
+    if (opened) resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [opened]);
+
+  async function openHistory(id: string) {
+    try {
+      const entry = await repo.getLightenHistory(id);
+      if (!entry) {
+        toast("Záznam už v historii není", "error");
+        void reloadHistory();
+        return;
+      }
+      historyId.current = Promise.resolve(entry.id);
+      setError(null);
+      setResult(entry.result);
+      setInput(entry.input);
+      setServings(entry.servings);
+      setSavedId(entry.recipe_id);
+      setOpened((n) => n + 1);
+    } catch {
+      toast("Záznam se nepodařilo otevřít", "error");
+    }
+  }
+
+  async function removeHistory(id: string) {
+    if (!confirm("Smazat z historie?")) return;
+    try {
+      await repo.removeLightenHistory(id);
+    } catch {
+      toast("Smazání se nepovedlo", "error");
+    }
+    void reloadHistory();
+  }
 
   async function pickPhoto(file: File | undefined) {
     if (!file) return;
@@ -83,14 +127,22 @@ export function LightenView({ recipeId }: { recipeId?: string }) {
       const raw = await fetchStructured("/api/llm/lighten", body, LightenResponseSchema, setProgress);
       if (!raw.is_recipe || raw.lightened.ingredients.length === 0)
         throw new Error("V tomhle jsme žádný recept nenašli. Zkuste jiný odkaz, ostřejší fotku, nebo napište název jídla či celý recept.");
-      setResult(normalizeLighten(raw));
+      const lightened = normalizeLighten(raw);
+      setResult(lightened);
       // Recept z kuchařky si nechá svůj počet porcí, jinak začínáme na 4.
-      setServings(mode === "text" && stored && typed === null ? stored.servings : DEFAULT_SERVINGS);
-      setInput({
+      const startServings = mode === "text" && stored && typed === null ? stored.servings : DEFAULT_SERVINGS;
+      setServings(startServings);
+      const source: HistoryInput = {
         kind: mode,
         original: mode === "text" ? text : mode === "url" ? `Recept z odkazu: ${url.trim()}` : "Recept z fotky",
         url: mode === "url" ? url.trim() : null,
+      };
+      setInput(source);
+      historyId.current = repo.addLightenHistory({ input: source, result: lightened, servings: startServings }).catch((e) => {
+        console.error("Odlehčení se nepodařilo zapsat do historie", e); // výsledek je vidět i bez ní
+        return null;
       });
+      void historyId.current.then(() => reloadHistory());
     } catch (e) {
       setError(e instanceof Error ? e.message : "Odlehčení selhalo.");
     } finally {
@@ -129,6 +181,10 @@ export function LightenView({ recipeId }: { recipeId?: string }) {
     });
     setSavedId(saved.id);
     void reloadRecipes();
+    void historyId.current
+      .then((id) => (id ? repo.linkLightenHistory(id, saved.id) : undefined))
+      .then(() => reloadHistory())
+      .catch((e) => console.error("Uložení se nepodařilo poznamenat do historie", e));
     toast("Uloženo do Mých receptů");
     return saved.id;
   }
@@ -259,7 +315,7 @@ export function LightenView({ recipeId }: { recipeId?: string }) {
       )}
 
       {result && (
-        <section className="animate-pop flex flex-col gap-4" aria-label="Výsledek" data-testid="lighten-result">
+        <section ref={resultRef} className="animate-pop flex scroll-mt-4 flex-col gap-4" aria-label="Výsledek" data-testid="lighten-result">
           <h2 className="h1 text-center">{result.title}</h2>
           <SavingsBadge
             original={result.original.kcal_per_serving}
@@ -288,6 +344,20 @@ export function LightenView({ recipeId }: { recipeId?: string }) {
               </button>
             )}
             <AddToShoppingButton ingredients={lightenedIngredients} servings={servings} label="Nákupní seznam" className="btn-secondary flex-1" />
+            <ShareButton
+              className="btn-secondary flex-1"
+              recipe={{
+                title: result.title,
+                servings,
+                ingredients: lightenedIngredients,
+                steps: result.lightened.steps,
+                time_min: result.time_min,
+                kcal: result.lightened.kcal_per_serving,
+                savings: { original_kcal: result.original.kcal_per_serving, saved_kcal: result.total_kcal_saved_per_serving },
+                base_servings: result.servings,
+              }}
+            />
+            <PublicLinkButton className="btn-ghost btn-sm w-full" />
           </div>
 
           <div className="card overflow-x-auto">
@@ -353,6 +423,8 @@ export function LightenView({ recipeId }: { recipeId?: string }) {
           <p className="text-muted text-center text-xs">Kalorie a živiny jsou odhady AI, ne přesná nutriční data.</p>
         </section>
       )}
+
+      <LightenHistory items={history ?? []} disabled={busy} onOpen={openHistory} onRemove={removeHistory} />
     </>
   );
 }

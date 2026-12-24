@@ -14,15 +14,18 @@ const WORKS = [
   "Tabulka náhrad s dopadem na chuť, srovnání surovin, bílkovin, tuků a sacharidů a postup odlehčené verze.",
   "„Malá změna, velká proměna“: kolik by úspora udělala za rok, když jídlo jíte 1–7× týdně.",
   "Volba počtu porcí s přepočtem surovin; suroviny i s množstvím jedním klikem do nákupního seznamu, stejné se sečtou; uložení do Mých receptů s filtrem „Jen odlehčené“ a souhrnem úspor.",
+  "Historie: posledních 30 odlehčení se pamatuje samo, i neuložená; dají se znovu otevřít, uložit do Mých receptů nebo smazat.",
+  "Sdílení receptu jako textu: na mobilu přes nabídku telefonu (WhatsApp a další), na počítači zkopírováním; příjemce nepotřebuje účet.",
   "Navíc (v menu Další): rychlovka ze spíže (návrh receptů z toho, co je doma), spíž, vaření krok po kroku nahlas s hlasovými povely a časovači.",
   "Tlačítko „Přegenerovat demo data“ vrátí demo účet do výchozího stavu.",
 ];
 
 const SIMULATED = [
-  "Data v demu jsou vymyšlená: ukázkové recepty (i dva odlehčené), spíž a nákupní seznam se založí samy.",
+  "Data v demu jsou vymyšlená: ukázkové recepty (i dva odlehčené), historie, spíž a nákupní seznam se založí samy.",
   "Kalorie a živiny jsou odhady AI, ne vlastní nutriční databáze; ta zatím chybí.",
   "Odkaz funguje u veřejných stránek; některé weby automatické načtení blokují, pak pomůže vložit recept jako text.",
   "Nákupní seznam nejde odeslat do e-shopu, jen zkopírovat jako text.",
+  "Veřejný odkaz na recept je zatím jen atrapa; recept jde poslat jako text.",
   "Spíž se neplní z účtenek; zatím chybí. Placená verze, limity receptů za měsíc a reklamy nejsou.",
   "Hlas a čtení nahlas závisí na prohlížeči (nejlépe Chrome).",
   "Volání AI má denní strop, aby ukázka nic nestála navíc.",
@@ -95,7 +98,7 @@ export default async function AboutDemoPage() {
         <section className="card flex flex-col gap-2">
           <h2 className="text-lg font-black">Vrátit demo do výchozího stavu</h2>
           <p className="text-muted text-sm">
-            Smaže recepty, spíž a nákupní seznam demo účtu a nahraje výchozí ukázku znovu, s daty k dnešku.
+            Smaže recepty, historii odlehčení, spíž a nákupní seznam demo účtu a nahraje výchozí ukázku znovu, s daty k dnešku.
           </p>
           <RegenerateDemoButton />
         </section>

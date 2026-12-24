@@ -1,4 +1,4 @@
-import type { Ingredient, Recipe } from "@/lib/types";
+import type { Ingredient, Recipe } from "./types.ts";
 
 export function formatAmount(i: Ingredient): string {
   const parts: string[] = [];

@@ -9,8 +9,9 @@ import { defaultStaples, normalizeName } from "@/lib/catalog";
 import { db } from "@/lib/db";
 import { isDemoEmail } from "@/lib/demo-account";
 import { resetDemoData } from "@/lib/demo-data";
+import { HISTORY_LIMIT, HistoryEntrySchema, type HistoryDetail, type HistoryEntry, type HistoryItem } from "@/lib/history";
 import { mergeShopping } from "@/lib/shopping";
-import { pantryItems, recipeFavorites, recipeIngredients, recipes, recipeSteps, shoppingList, userSettings } from "@/lib/schema";
+import { lightenHistory, pantryItems, recipeFavorites, recipeIngredients, recipes, recipeSteps, shoppingList, userSettings } from "@/lib/schema";
 import type { Ingredient, PantryItem, Recipe, RecipeInput, ShoppingItem } from "@/lib/types";
 
 // ---------- Spíž ----------
@@ -149,6 +150,63 @@ export async function deleteRecipe(id: string): Promise<void> {
   await db().delete(recipes).where(and(eq(recipes.id, id), eq(recipes.userId, user.id)));
 }
 
+// ---------- Historie odlehčení ----------
+
+/** Zapíše odlehčení do historie a smaže záznamy nad limit. Vrátí id záznamu. */
+export async function addLightenHistory(entry: HistoryEntry): Promise<string> {
+  const user = await requireUser();
+  const values = HistoryEntrySchema.parse(entry);
+  return db().transaction(async (tx) => {
+    const [row] = await tx.insert(lightenHistory).values({ userId: user.id, ...values }).returning({ id: lightenHistory.id });
+    const old = tx
+      .select({ id: lightenHistory.id })
+      .from(lightenHistory)
+      .where(eq(lightenHistory.userId, user.id))
+      .orderBy(desc(lightenHistory.createdAt))
+      .offset(HISTORY_LIMIT);
+    await tx.delete(lightenHistory).where(and(eq(lightenHistory.userId, user.id), inArray(lightenHistory.id, old)));
+    return row.id;
+  });
+}
+
+export async function listLightenHistory(): Promise<HistoryItem[]> {
+  const user = await requireUser();
+  return db()
+    .select({
+      id: lightenHistory.id,
+      title: sql<string>`${lightenHistory.result}->>'title'`,
+      kcal_saved: sql<number>`(${lightenHistory.result}->>'total_kcal_saved_per_serving')::float8`,
+      recipe_id: lightenHistory.recipeId,
+      created_at: lightenHistory.createdAt,
+    })
+    .from(lightenHistory)
+    .where(eq(lightenHistory.userId, user.id))
+    .orderBy(desc(lightenHistory.createdAt))
+    .limit(HISTORY_LIMIT);
+}
+
+export async function getLightenHistory(id: string): Promise<HistoryDetail | null> {
+  const user = await requireUser();
+  const [row] = await db().select().from(lightenHistory).where(and(eq(lightenHistory.id, id), eq(lightenHistory.userId, user.id)));
+  return row ? { id: row.id, input: row.input, result: row.result, servings: row.servings, recipe_id: row.recipeId } : null;
+}
+
+/** Poznamená, že z odlehčení vznikl recept v Mých receptech (počet porcí převezme z něj). */
+export async function linkLightenHistory(id: string, recipeId: string): Promise<void> {
+  const user = await requireUser();
+  const [recipe] = await db().select({ servings: recipes.servings }).from(recipes).where(and(eq(recipes.id, recipeId), eq(recipes.userId, user.id)));
+  if (!recipe) return;
+  await db()
+    .update(lightenHistory)
+    .set({ recipeId, servings: recipe.servings })
+    .where(and(eq(lightenHistory.id, id), eq(lightenHistory.userId, user.id)));
+}
+
+export async function removeLightenHistory(id: string): Promise<void> {
+  const user = await requireUser();
+  await db().delete(lightenHistory).where(and(eq(lightenHistory.id, id), eq(lightenHistory.userId, user.id)));
+}
+
 // ---------- Nákupní seznam ----------
 
 export async function listShopping(): Promise<ShoppingItem[]> {
@@ -184,6 +242,12 @@ export async function removeShoppingItem(id: string): Promise<void> {
 export async function clearCheckedShopping(): Promise<void> {
   const user = await requireUser();
   await db().delete(shoppingList).where(and(eq(shoppingList.userId, user.id), eq(shoppingList.checked, true)));
+}
+
+/** „Smazat vše“: vyprázdní celý nákupní seznam. */
+export async function clearShopping(): Promise<void> {
+  const user = await requireUser();
+  await db().delete(shoppingList).where(eq(shoppingList.userId, user.id));
 }
 
 // ---------- Smyčka zásob ----------

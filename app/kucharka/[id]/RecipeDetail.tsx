@@ -9,6 +9,8 @@ import { IconArrowLeft, IconFeather, IconHeart, IconPot, IconTimer, IconTrash } 
 import { RecipeMeta } from "@/components/RecipeMeta";
 import { ImpactCard, NutritionTable, SavingsBadge } from "@/components/Savings";
 import { ServingsStepper } from "@/components/ServingsStepper";
+import { PublicLinkButton } from "@/components/PublicLinkButton";
+import { ShareButton } from "@/components/ShareButton";
 import { SubstitutionTable } from "@/components/SubstitutionTable";
 import { useToast } from "@/components/Toast";
 import { useLoad } from "@/hooks/useLoad";
@@ -35,6 +37,10 @@ export function RecipeDetail({ id }: { id: string }) {
   const servings = chosen ?? recipe.servings;
   const ingredients = scaleIngredients(recipe.ingredients, recipe.servings, servings);
 
+  const kcal = recipe.kcal_estimate;
+  const saved = recipe.lightening?.total_kcal_saved_per_serving ?? 0;
+  const originalKcal = recipe.lightening?.original_kcal_per_serving ?? (kcal ?? 0) + saved;
+
   return (
     <article className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
@@ -42,6 +48,19 @@ export function RecipeDetail({ id }: { id: string }) {
           <IconArrowLeft width={18} height={18} /> Moje recepty
         </Link>
         <div className="flex items-center gap-1">
+          <ShareButton
+            className="btn-ghost btn-sm"
+            recipe={{
+              title: recipe.title,
+              servings,
+              ingredients,
+              steps: recipe.steps,
+              time_min: recipe.time_min,
+              kcal,
+              savings: recipe.lightening ? { original_kcal: originalKcal, saved_kcal: saved } : null,
+              base_servings: recipe.lightening?.base_servings ?? recipe.servings,
+            }}
+          />
           <button
             type="button"
             aria-label={recipe.is_favorite ? "Odebrat z oblíbených" : "Přidat do oblíbených"}
@@ -91,9 +110,9 @@ export function RecipeDetail({ id }: { id: string }) {
       {recipe.lightening && (
         <>
           <SavingsBadge
-            original={recipe.lightening.original_kcal_per_serving ?? (recipe.kcal_estimate ?? 0) + recipe.lightening.total_kcal_saved_per_serving}
-            lightened={recipe.kcal_estimate ?? 0}
-            saved={recipe.lightening.total_kcal_saved_per_serving}
+            original={originalKcal}
+            lightened={kcal ?? 0}
+            saved={saved}
             servings={servings}
           />
           <section className="card overflow-x-auto">
@@ -144,6 +163,8 @@ export function RecipeDetail({ id }: { id: string }) {
       <Link href={`/varit/${recipe.id}${servings === recipe.servings ? "" : `?porce=${servings}`}`} className="btn-secondary w-full" data-testid="cook-button">
         <IconPot /> Vařit krok po kroku nahlas
       </Link>
+
+      <PublicLinkButton className="btn-ghost btn-sm w-full" />
 
       <ServingsStepper value={servings} base={recipe.lightening?.base_servings ?? recipe.servings} onChange={setChosen} />
 
