@@ -2,19 +2,24 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { AddToShoppingButton } from "@/components/AddToShoppingButton";
 import { Empty } from "@/components/Empty";
-import { IconArrowLeft, IconCart, IconFeather, IconHeart, IconPot, IconTimer, IconTrash } from "@/components/Icons";
+import { IconArrowLeft, IconFeather, IconHeart, IconPot, IconTimer, IconTrash } from "@/components/Icons";
 import { RecipeMeta } from "@/components/RecipeMeta";
 import { ImpactCard, NutritionTable, SavingsBadge } from "@/components/Savings";
+import { ServingsStepper } from "@/components/ServingsStepper";
 import { SubstitutionTable } from "@/components/SubstitutionTable";
 import { useToast } from "@/components/Toast";
 import { useLoad } from "@/hooks/useLoad";
 import { formatIngredient, humanDuration, sourceLabel } from "@/lib/format";
+import { scaleIngredients } from "@/lib/servings";
 
 export function RecipeDetail({ id }: { id: string }) {
   const router = useRouter();
   const toast = useToast();
   const { data: recipe, loading, reload, repo } = useLoad((r) => r.getRecipe(id), [id]);
+  const [chosen, setChosen] = useState<number | null>(null);
 
   if (loading) return <p className="text-muted animate-pulse p-4 text-center">Načítám…</p>;
   if (!recipe)
@@ -27,6 +32,8 @@ export function RecipeDetail({ id }: { id: string }) {
     );
 
   const own = recipe.user_id !== null;
+  const servings = chosen ?? recipe.servings;
+  const ingredients = scaleIngredients(recipe.ingredients, recipe.servings, servings);
 
   return (
     <article className="flex flex-col gap-4">
@@ -35,20 +42,18 @@ export function RecipeDetail({ id }: { id: string }) {
           <IconArrowLeft width={18} height={18} /> Moje recepty
         </Link>
         <div className="flex items-center gap-1">
-          {own && (
-            <button
-              type="button"
-              aria-label={recipe.is_favorite ? "Odebrat z oblíbených" : "Přidat do oblíbených"}
-              aria-pressed={recipe.is_favorite}
-              className={`rounded-full p-2 ${recipe.is_favorite ? "text-tomato" : "text-muted"}`}
-              onClick={async () => {
-                await repo?.setFavorite(recipe.id, !recipe.is_favorite);
-                await reload();
-              }}
-            >
-              <IconHeart filled={recipe.is_favorite} />
-            </button>
-          )}
+          <button
+            type="button"
+            aria-label={recipe.is_favorite ? "Odebrat z oblíbených" : "Přidat do oblíbených"}
+            aria-pressed={recipe.is_favorite}
+            className={`rounded-full p-2 ${recipe.is_favorite ? "text-tomato" : "text-muted"}`}
+            onClick={async () => {
+              await repo?.setFavorite(recipe.id, !recipe.is_favorite);
+              await reload();
+            }}
+          >
+            <IconHeart filled={recipe.is_favorite} />
+          </button>
           {own && (
             <button
               type="button"
@@ -71,10 +76,15 @@ export function RecipeDetail({ id }: { id: string }) {
         <span className="bg-surface-2 text-muted rounded-full px-2 py-0.5 text-[11px] font-extrabold uppercase">
           {sourceLabel[recipe.source]}
         </span>
+        {!recipe.lightening && (
+          <span className="border-line text-muted ml-2 rounded-full border px-2 py-0.5 text-[11px] font-extrabold uppercase" data-testid="not-lightened">
+            Neodlehčený
+          </span>
+        )}
         <h1 className="h1 mt-2">{recipe.title}</h1>
         {recipe.description && <p className="text-muted mt-1">{recipe.description}</p>}
         <div className="mt-2">
-          <RecipeMeta time_min={recipe.time_min} servings={recipe.servings} kcal={recipe.kcal_estimate} size="lg" />
+          <RecipeMeta time_min={recipe.time_min} servings={servings} kcal={recipe.kcal_estimate} size="lg" />
         </div>
       </header>
 
@@ -84,7 +94,7 @@ export function RecipeDetail({ id }: { id: string }) {
             original={recipe.lightening.original_kcal_per_serving ?? (recipe.kcal_estimate ?? 0) + recipe.lightening.total_kcal_saved_per_serving}
             lightened={recipe.kcal_estimate ?? 0}
             saved={recipe.lightening.total_kcal_saved_per_serving}
-            servings={recipe.servings}
+            servings={servings}
           />
           <section className="card overflow-x-auto">
             <h2 className="mb-2 text-lg font-black">Co jsme vyměnili</h2>
@@ -97,6 +107,9 @@ export function RecipeDetail({ id }: { id: string }) {
             )}
             <details className="mt-3">
               <summary className="text-muted cursor-pointer text-sm font-bold">Původní recept</summary>
+              {recipe.lightening.original_estimated && (
+                <p className="text-muted mt-2 text-xs font-bold">Odhad běžné receptury, ne váš recept.</p>
+              )}
               {recipe.lightening.source_url && (
                 <a href={recipe.lightening.source_url} target="_blank" rel="noreferrer" className="text-tomato mt-2 block text-sm underline">
                   {recipe.lightening.source_url}
@@ -104,7 +117,7 @@ export function RecipeDetail({ id }: { id: string }) {
               )}
               {recipe.lightening.original_ingredients.length > 0 && (
                 <ul className="text-muted mt-2 text-sm">
-                  {recipe.lightening.original_ingredients.map((i, idx) => (
+                  {scaleIngredients(recipe.lightening.original_ingredients, recipe.servings, servings).map((i, idx) => (
                     <li key={idx}>{formatIngredient(i)}</li>
                   ))}
                 </ul>
@@ -120,31 +133,27 @@ export function RecipeDetail({ id }: { id: string }) {
       )}
 
       {!recipe.lightening && (
-        <Link href={`/odlehci?recept=${recipe.id}`} className="btn-primary w-full" data-testid="lighten-recipe">
-          <IconFeather /> Odlehčit
-        </Link>
+        <div>
+          <Link href={`/odlehci?recept=${recipe.id}`} className="btn-primary w-full" data-testid="lighten-recipe">
+            <IconFeather /> Odlehčit
+          </Link>
+          <p className="text-muted mt-2 text-center text-xs">Uvidíte porovnání surovin a kolik kalorií ušetříte.</p>
+        </div>
       )}
 
-      <Link href={`/varit/${recipe.id}`} className="btn-secondary w-full" data-testid="cook-button">
+      <Link href={`/varit/${recipe.id}${servings === recipe.servings ? "" : `?porce=${servings}`}`} className="btn-secondary w-full" data-testid="cook-button">
         <IconPot /> Vařit krok po kroku nahlas
       </Link>
+
+      <ServingsStepper value={servings} base={recipe.lightening?.base_servings ?? recipe.servings} onChange={setChosen} />
 
       <section className="card">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-lg font-black">Ingredience</h2>
-          <button
-            type="button"
-            className="btn-ghost btn-sm"
-            onClick={async () => {
-              await repo?.addShoppingItems(recipe.ingredients.map((i) => i.name));
-              toast("Ingredience v nákupním seznamu");
-            }}
-          >
-            <IconCart width={18} height={18} /> Do nákupu
-          </button>
+          <AddToShoppingButton ingredients={ingredients} servings={servings} label="Do nákupu" className="btn-ghost btn-sm" />
         </div>
         <ul className="flex flex-col gap-1">
-          {recipe.ingredients.map((i, idx) => (
+          {ingredients.map((i, idx) => (
             <li key={idx} className="border-line flex items-baseline gap-2 border-b py-1.5 last:border-0">
               <span className="text-tomato" aria-hidden>
                 •

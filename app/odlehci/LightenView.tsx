@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { IconCart, IconCheck, IconFeather, IconPot } from "@/components/Icons";
+import { AddToShoppingButton } from "@/components/AddToShoppingButton";
+import { IconCheck, IconFeather, IconPot } from "@/components/Icons";
 import { PageHeader } from "@/components/PageHeader";
 import { ImpactCard, NutritionTable, SavingsBadge } from "@/components/Savings";
+import { ServingsStepper } from "@/components/ServingsStepper";
 import { SubstitutionTable } from "@/components/SubstitutionTable";
 import { useToast } from "@/components/Toast";
 import { useLoad } from "@/hooks/useLoad";
@@ -16,6 +18,7 @@ import { fetchStructured } from "@/lib/llm/client";
 import { normalizeLighten } from "@/lib/llm/normalize";
 import { LightenResponseSchema, type LightenResponse } from "@/lib/llm/schemas";
 import { useRepo } from "@/lib/repo/provider";
+import { DEFAULT_SERVINGS, scaleIngredients } from "@/lib/servings";
 import { detectTimerSeconds } from "@/lib/timer-detect";
 
 const EXAMPLE = `Smetanové kuřecí penne (4 porce)
@@ -48,6 +51,9 @@ export function LightenView({ recipeId }: { recipeId?: string }) {
   const [result, setResult] = useState<LightenResponse | null>(null);
   const [input, setInput] = useState<{ kind: Mode; original: string; url: string | null } | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [servings, setServings] = useState(DEFAULT_SERVINGS);
+  const originalIngredients = result ? scaleIngredients(result.original.ingredients, result.servings, servings) : [];
+  const lightenedIngredients = result ? scaleIngredients(result.lightened.ingredients, result.servings, servings) : [];
 
   const summary = savingsSummary(recipes ?? []);
 
@@ -76,8 +82,10 @@ export function LightenView({ recipeId }: { recipeId?: string }) {
     try {
       const raw = await fetchStructured("/api/llm/lighten", body, LightenResponseSchema, setProgress);
       if (!raw.is_recipe || raw.lightened.ingredients.length === 0)
-        throw new Error("V tomhle jsme žádný recept nenašli. Zkuste jiný odkaz, ostřejší fotku, nebo recept vložte jako text.");
+        throw new Error("V tomhle jsme žádný recept nenašli. Zkuste jiný odkaz, ostřejší fotku, nebo napište název jídla či celý recept.");
       setResult(normalizeLighten(raw));
+      // Recept z kuchařky si nechá svůj počet porcí, jinak začínáme na 4.
+      setServings(mode === "text" && stored && typed === null ? stored.servings : DEFAULT_SERVINGS);
       setInput({
         kind: mode,
         original: mode === "text" ? text : mode === "url" ? `Recept z odkazu: ${url.trim()}` : "Recept z fotky",
@@ -96,22 +104,24 @@ export function LightenView({ recipeId }: { recipeId?: string }) {
     const saved = await repo.saveRecipe({
       title: `${result.title} (odlehčený)`,
       description: `Odlehčená verze, ušetří ~${result.total_kcal_saved_per_serving} kcal na porci.`,
-      servings: result.servings,
+      servings,
       time_min: result.time_min,
       kcal_estimate: result.lightened.kcal_per_serving,
       source: "lightened",
       lightening: {
         original_text: input.original,
         original_kcal_per_serving: result.original.kcal_per_serving,
-        original_ingredients: result.original.ingredients,
+        original_ingredients: originalIngredients,
         substitutions: result.substitutions,
         total_kcal_saved_per_serving: result.total_kcal_saved_per_serving,
         original_nutrition: result.original.nutrition,
         lightened_nutrition: result.lightened.nutrition,
         input_kind: input.kind,
         source_url: input.url,
+        original_estimated: result.original_estimated,
+        base_servings: result.servings,
       },
-      ingredients: result.lightened.ingredients,
+      ingredients: lightenedIngredients,
       steps: result.lightened.steps.map((s) => ({
         text: s.text,
         timer_seconds: s.timer_seconds ?? detectTimerSeconds(s.text),
@@ -123,18 +133,12 @@ export function LightenView({ recipeId }: { recipeId?: string }) {
     return saved.id;
   }
 
-  async function toShopping() {
-    if (!result) return;
-    await repo.addShoppingItems(result.lightened.ingredients.map((i) => i.name));
-    toast("Suroviny odlehčené verze jsou v nákupním seznamu");
-  }
-
   const ready =
-    mode === "text" ? text.trim().length >= 20 : mode === "url" ? /^https?:\/\/\S+\.\S+/.test(url.trim()) : image !== null;
+    mode === "text" ? text.trim().length >= 3 : mode === "url" ? /^https?:\/\/\S+\.\S+/.test(url.trim()) : image !== null;
 
   return (
     <>
-      <PageHeader title="Odlehčit recept" subtitle="Oblíbené jídlo zůstane, kalorie půjdou dolů. Vložte text, odkaz nebo fotku." />
+      <PageHeader title="Odlehčit recept" subtitle="Oblíbené jídlo zůstane, kalorie půjdou dolů. Stačí název jídla, nebo vložte recept, odkaz či fotku." />
 
       {summary.count > 0 && (
         <Link href="/kucharka?odlehcene=1" className="card mb-4 flex items-center gap-3" data-testid="savings-summary">
@@ -169,10 +173,10 @@ export function LightenView({ recipeId }: { recipeId?: string }) {
 
         {mode === "text" && (
           <label>
-            <span className="label">Vložte svůj recept</span>
+            <span className="label">Název jídla nebo celý recept</span>
             <textarea
               className="input min-h-44 resize-y"
-              placeholder="Název, suroviny s množstvím a postup, klidně zkopírované odkudkoliv…"
+              placeholder="Třeba „svíčková“ nebo „guláš“. Nebo vložte svůj recept: suroviny s množstvím a postup."
               value={text}
               onChange={(e) => setText(e.target.value)}
               data-testid="recipe-text"
@@ -261,7 +265,16 @@ export function LightenView({ recipeId }: { recipeId?: string }) {
             original={result.original.kcal_per_serving}
             lightened={result.lightened.kcal_per_serving}
             saved={result.total_kcal_saved_per_serving}
-            servings={result.servings}
+            servings={servings}
+          />
+          {/* Po uložení má recept pevný počet porcí, další změna by se do něj nepropsala → uloží se jako nový. */}
+          <ServingsStepper
+            value={servings}
+            base={result.servings}
+            onChange={(n) => {
+              setServings(n);
+              setSavedId(null);
+            }}
           />
 
           <div className="flex flex-wrap gap-2">
@@ -274,9 +287,7 @@ export function LightenView({ recipeId }: { recipeId?: string }) {
                 Uložit recept
               </button>
             )}
-            <button type="button" className="btn-secondary flex-1" onClick={toShopping} data-testid="lightened-to-shopping">
-              <IconCart width={18} height={18} /> Nákupní seznam
-            </button>
+            <AddToShoppingButton ingredients={lightenedIngredients} servings={servings} label="Nákupní seznam" className="btn-secondary flex-1" />
           </div>
 
           <div className="card overflow-x-auto">
@@ -290,18 +301,23 @@ export function LightenView({ recipeId }: { recipeId?: string }) {
               <p className="mb-2 font-black" data-testid="original-title">
                 {result.original_title}
               </p>
+              {result.original_estimated && (
+                <p className="bg-surface-2 text-muted mb-2 rounded-xl px-3 py-2 text-xs font-bold" data-testid="original-estimated">
+                  Odhad běžné receptury, ne váš recept.
+                </p>
+              )}
               <ul className="flex flex-col gap-1 text-sm">
-                {result.original.ingredients.map((i, idx) => (
+                {originalIngredients.map((i, idx) => (
                   <li key={idx}>{formatIngredient(i)}</li>
                 ))}
               </ul>
               <p className="text-muted mt-3 text-sm font-bold">~{result.original.kcal_per_serving} kcal/porci</p>
             </div>
             <div className="card border-basil/40">
-              <h2 className="label text-basil">Odlehčená ({porce(result.servings)})</h2>
+              <h2 className="label text-basil">Odlehčená ({porce(servings)})</h2>
               <p className="mb-2 font-black">{result.title}</p>
               <ul className="flex flex-col gap-1 text-sm">
-                {result.lightened.ingredients.map((i, idx) => (
+                {lightenedIngredients.map((i, idx) => (
                   <li key={idx}>{formatIngredient(i)}</li>
                 ))}
               </ul>

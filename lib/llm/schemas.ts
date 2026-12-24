@@ -52,10 +52,10 @@ export type SuggestedRecipe = z.infer<typeof SuggestedRecipeSchema>;
 
 export const ImageMediaTypeSchema = z.enum(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
-/** Recept k odlehčení: text, odkaz na stránku s receptem, nebo fotka (base64). Právě jedno z toho. */
+/** Recept k odlehčení: text (celý recept, nebo jen název jídla), odkaz na stránku s receptem, nebo fotka (base64). Právě jedno z toho. */
 export const LightenRequestSchema = z
   .object({
-    recipe_text: z.string().trim().min(20).max(8000).optional(),
+    recipe_text: z.string().trim().min(3).max(8000).optional(),
     url: z.string().trim().url().max(2000).optional(),
     image: z
       .object({
@@ -81,6 +81,9 @@ const NutritionSchema = z.object({
 
 export const LightenResponseSchema = z.object({
   is_recipe: z.boolean().describe("false, pokud vstup neobsahuje žádný recept (pak ostatní pole vyplň prázdně)"),
+  original_estimated: z
+    .boolean()
+    .describe("true = podklad byl jen název nebo fotka jídla a původní recept je odhad běžné receptury; false = suroviny jsou z podkladu"),
   original_title: z.string().describe("Název původního receptu přesně podle podkladu; když chybí, odvoď ho"),
   title: z.string().describe("Název odlehčené verze"),
   servings: z.number().describe("Počet porcí (odhadni, pokud není uvedeno)"),

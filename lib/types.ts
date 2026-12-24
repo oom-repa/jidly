@@ -31,6 +31,10 @@ export type Lightening = {
   /** Odkud recept přišel: vložený text, odkaz (s adresou), nebo fotka. */
   input_kind?: "text" | "url" | "photo";
   source_url?: string | null;
+  /** true = uživatel zadal jen název jídla, původní recept je odhad běžné receptury. */
+  original_estimated?: boolean;
+  /** Pro kolik porcí platí množství zmíněná v postupu a náhradách (recept mohl být uložen s jiným počtem). */
+  base_servings?: number;
 };
 
 export type Nutrition = { protein_g: number; fat_g: number; carbs_g: number };
@@ -71,6 +75,8 @@ export type CatalogItem = {
 export type ShoppingItem = {
   id: string;
   name: string;
+  amount: number | null;
+  unit: string | null;
   checked: boolean;
   created_at: string;
 };

@@ -30,6 +30,16 @@ export const recipes = pgTable("recipes", {
   createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
 });
 
+/** Oblíbené ukázkové recepty (migrations/006); vlastní recepty mají recipes.is_favorite. */
+export const recipeFavorites = pgTable(
+  "recipe_favorites",
+  {
+    userId: text("user_id").notNull(),
+    recipeId: uuid("recipe_id").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.recipeId] })],
+);
+
 export const recipeIngredients = pgTable("recipe_ingredients", {
   id: uuid("id").primaryKey().defaultRandom(),
   recipeId: uuid("recipe_id").notNull(),
@@ -52,6 +62,8 @@ export const shoppingList = pgTable("shopping_list", {
   userId: text("user_id").notNull(),
   name: text("name").notNull(),
   checked: boolean("checked").notNull().default(false),
+  amount: numeric("amount", { mode: "number" }),
+  unit: text("unit"),
   createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
 });
 

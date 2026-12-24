@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "./db";
 import { DEMO_PANTRY, DEMO_RECIPES, DEMO_SHOPPING, daysAgo } from "./demo-seed";
-import { demoSeeded, pantryItems, recipeIngredients, recipes, recipeSteps, shoppingList, userSettings } from "./schema";
+import { demoSeeded, pantryItems, recipeFavorites, recipeIngredients, recipes, recipeSteps, shoppingList, userSettings } from "./schema";
 
 // Ukázková data pro nového uživatele, ať po přihlášení nevidí prázdnou appku (obsah v lib/demo-seed.ts).
 
@@ -37,7 +37,7 @@ async function insertDemoData(tx: Tx, userId: string) {
     .insert(pantryItems)
     .values(DEMO_PANTRY.map((name, i) => ({ userId, name, createdAt: daysAgo(2, now, -i) })))
     .onConflictDoNothing();
-  await tx.insert(shoppingList).values(DEMO_SHOPPING.map((name, i) => ({ userId, name, createdAt: daysAgo(0, now, 2 - i) })));
+  await tx.insert(shoppingList).values(DEMO_SHOPPING.map(([name, amount, unit], i) => ({ userId, name, amount, unit, createdAt: daysAgo(0, now, 2 - i) })));
 }
 
 /** Založí uživateli ukázková data, pokud ještě žádná nedostal a nemá vlastní recepty. Idempotentní. */
@@ -65,6 +65,7 @@ export async function ensureDemoData(userId: string) {
 export async function resetDemoData(userId: string) {
   await db().transaction(async (tx) => {
     await tx.delete(recipes).where(eq(recipes.userId, userId)); // ingredience a kroky smaže ON DELETE CASCADE
+    await tx.delete(recipeFavorites).where(eq(recipeFavorites.userId, userId));
     await tx.delete(pantryItems).where(eq(pantryItems.userId, userId));
     await tx.delete(shoppingList).where(eq(shoppingList.userId, userId));
     await tx.delete(userSettings).where(eq(userSettings.userId, userId));

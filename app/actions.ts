@@ -9,8 +9,9 @@ import { defaultStaples, normalizeName } from "@/lib/catalog";
 import { db } from "@/lib/db";
 import { isDemoEmail } from "@/lib/demo-account";
 import { resetDemoData } from "@/lib/demo-data";
-import { pantryItems, recipeIngredients, recipes, recipeSteps, shoppingList, userSettings } from "@/lib/schema";
-import type { PantryItem, Recipe, RecipeInput, ShoppingItem } from "@/lib/types";
+import { mergeShopping } from "@/lib/shopping";
+import { pantryItems, recipeFavorites, recipeIngredients, recipes, recipeSteps, shoppingList, userSettings } from "@/lib/schema";
+import type { Ingredient, PantryItem, Recipe, RecipeInput, ShoppingItem } from "@/lib/types";
 
 // ---------- Spíž ----------
 
@@ -57,14 +58,16 @@ export async function ensureDefaultStaples(): Promise<void> {
 /** Vlastní recepty + ukázkové (user_id NULL). */
 const visibleTo = (userId: string) => or(eq(recipes.userId, userId), isNull(recipes.userId));
 
-async function loadRecipes(where: ReturnType<typeof and>): Promise<Recipe[]> {
+async function loadRecipes(userId: string, where: ReturnType<typeof and>): Promise<Recipe[]> {
   const rows = await db().select().from(recipes).where(where).orderBy(desc(recipes.createdAt));
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id);
-  const [ingredients, steps] = await Promise.all([
+  const [ingredients, steps, favorites] = await Promise.all([
     db().select().from(recipeIngredients).where(inArray(recipeIngredients.recipeId, ids)).orderBy(asc(recipeIngredients.position)),
     db().select().from(recipeSteps).where(inArray(recipeSteps.recipeId, ids)).orderBy(asc(recipeSteps.position)),
+    db().select().from(recipeFavorites).where(and(eq(recipeFavorites.userId, userId), inArray(recipeFavorites.recipeId, ids))),
   ]);
+  const favoriteIds = new Set(favorites.map((f) => f.recipeId));
   return rows.map((r) => ({
     id: r.id,
     user_id: r.userId,
@@ -74,7 +77,7 @@ async function loadRecipes(where: ReturnType<typeof and>): Promise<Recipe[]> {
     time_min: r.timeMin,
     kcal_estimate: r.kcalEstimate,
     source: r.source,
-    is_favorite: r.isFavorite,
+    is_favorite: r.userId === null ? favoriteIds.has(r.id) : r.isFavorite,
     lightening: r.lightening,
     created_at: r.createdAt,
     ingredients: ingredients
@@ -86,12 +89,12 @@ async function loadRecipes(where: ReturnType<typeof and>): Promise<Recipe[]> {
 
 export async function listRecipes(): Promise<Recipe[]> {
   const user = await requireUser();
-  return loadRecipes(visibleTo(user.id));
+  return loadRecipes(user.id, visibleTo(user.id));
 }
 
 export async function getRecipe(id: string): Promise<Recipe | null> {
   const user = await requireUser();
-  const [recipe] = await loadRecipes(and(eq(recipes.id, id), visibleTo(user.id)));
+  const [recipe] = await loadRecipes(user.id, and(eq(recipes.id, id), visibleTo(user.id)));
   return recipe ?? null;
 }
 
@@ -127,9 +130,18 @@ export async function saveRecipe(input: RecipeInput): Promise<Recipe> {
   return (await getRecipe(id))!;
 }
 
+/** Vlastní recept má příznak přímo u sebe, oblíbená ukázka (user_id NULL) se pamatuje zvlášť pro uživatele. */
 export async function setFavorite(id: string, value: boolean): Promise<void> {
   const user = await requireUser();
-  await db().update(recipes).set({ isFavorite: value }).where(and(eq(recipes.id, id), eq(recipes.userId, user.id)));
+  const [recipe] = await db().select({ userId: recipes.userId }).from(recipes).where(and(eq(recipes.id, id), visibleTo(user.id)));
+  if (!recipe) return;
+  if (recipe.userId !== null) {
+    await db().update(recipes).set({ isFavorite: value }).where(and(eq(recipes.id, id), eq(recipes.userId, user.id)));
+  } else if (value) {
+    await db().insert(recipeFavorites).values({ userId: user.id, recipeId: id }).onConflictDoNothing();
+  } else {
+    await db().delete(recipeFavorites).where(and(eq(recipeFavorites.userId, user.id), eq(recipeFavorites.recipeId, id)));
+  }
 }
 
 export async function deleteRecipe(id: string): Promise<void> {
@@ -142,24 +154,21 @@ export async function deleteRecipe(id: string): Promise<void> {
 export async function listShopping(): Promise<ShoppingItem[]> {
   const user = await requireUser();
   const rows = await db().select().from(shoppingList).where(eq(shoppingList.userId, user.id)).orderBy(asc(shoppingList.createdAt));
-  return rows.map((r) => ({ id: r.id, name: r.name, checked: r.checked, created_at: r.createdAt }));
+  return rows.map((r) => ({ id: r.id, name: r.name, amount: r.amount, unit: r.unit, checked: r.checked, created_at: r.createdAt }));
 }
 
-/** Přidá položky; ty, které už v seznamu jsou, jen znovu odškrtne. */
-export async function addShoppingItems(names: string[]): Promise<void> {
+/** Přidá suroviny do nákupu; stejnou surovinu se stejnou jednotkou sečte (lib/shopping.ts). */
+export async function addShoppingItems(items: Ingredient[]): Promise<void> {
   const user = await requireUser();
-  const current = await listShopping();
-  const byName = new Map(current.map((s) => [normalizeName(s.name), s]));
-  const fresh = [...new Set(names.map(normalizeName).filter(Boolean))];
-  const toInsert = fresh.filter((n) => !byName.has(n));
-  const toUncheck = fresh.map((n) => byName.get(n)).filter((s) => s?.checked).map((s) => s!.id);
-  if (toInsert.length) await db().insert(shoppingList).values(toInsert.map((name) => ({ userId: user.id, name })));
-  if (toUncheck.length) {
-    await db()
-      .update(shoppingList)
-      .set({ checked: false })
-      .where(and(eq(shoppingList.userId, user.id), inArray(shoppingList.id, toUncheck)));
-  }
+  const added = items.map((i) => ({ ...i, name: normalizeName(i.name) }));
+  const { insert, update } = mergeShopping(await listShopping(), added);
+  if (!insert.length && !update.length) return;
+  await db().transaction(async (tx) => {
+    if (insert.length) await tx.insert(shoppingList).values(insert.map(({ name, amount, unit }) => ({ userId: user.id, name, amount, unit })));
+    for (const { id, amount, unit, checked } of update) {
+      await tx.update(shoppingList).set({ amount, unit, checked }).where(and(eq(shoppingList.id, id), eq(shoppingList.userId, user.id)));
+    }
+  });
 }
 
 export async function setShoppingChecked(id: string, checked: boolean): Promise<void> {
@@ -193,7 +202,7 @@ export async function moveCheckedToPantry(): Promise<number> {
     if (names.length) await tx.insert(pantryItems).values(names.map((name) => ({ userId: user.id, name }))).onConflictDoNothing();
     await tx.delete(shoppingList).where(and(eq(shoppingList.userId, user.id), eq(shoppingList.checked, true)));
   });
-  return checked.length;
+  return names.length;
 }
 
 /** Po dovaření: odebere ze spíže, co došlo; volitelně to rovnou dá na nákupní seznam. */
@@ -204,7 +213,7 @@ export async function consumePantryItems(ids: string[], addToShopping: boolean):
     .delete(pantryItems)
     .where(and(eq(pantryItems.userId, user.id), inArray(pantryItems.id, ids)))
     .returning({ name: pantryItems.name });
-  if (addToShopping && removed.length) await addShoppingItems(removed.map((r) => r.name));
+  if (addToShopping && removed.length) await addShoppingItems(removed.map((r) => ({ name: r.name, amount: null, unit: null })));
 }
 
 // ---------- Demo ----------

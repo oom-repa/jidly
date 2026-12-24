@@ -6,7 +6,7 @@ test("výchozí demo data neobsahují testovací zbytky", () => {
   const texts = [
     ...DEMO_RECIPES.flatMap((r) => [r.title, r.description, ...r.ingredients.map((i) => i[0]), ...r.steps.map((s) => s[0])]),
     ...DEMO_PANTRY,
-    ...DEMO_SHOPPING,
+    ...DEMO_SHOPPING.map((i) => i[0]),
   ];
   for (const t of texts) {
     assert.doesNotMatch(t, /\b(test|e2e|lorem|asdf|foo|xxx)\b/i, t);
