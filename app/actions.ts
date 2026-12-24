@@ -186,6 +186,12 @@ export async function clearCheckedShopping(): Promise<void> {
   await db().delete(shoppingList).where(and(eq(shoppingList.userId, user.id), eq(shoppingList.checked, true)));
 }
 
+/** „Smazat vše“: vyprázdní celý nákupní seznam. */
+export async function clearShopping(): Promise<void> {
+  const user = await requireUser();
+  await db().delete(shoppingList).where(eq(shoppingList.userId, user.id));
+}
+
 // ---------- Smyčka zásob ----------
 
 /** Koupené (odškrtnuté) položky nákupu přesune do spíže. Vrátí počet přesunutých. */

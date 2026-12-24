@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Empty } from "@/components/Empty";
-import { IconCheck, IconPlus, IconX } from "@/components/Icons";
+import { IconCheck, IconPlus, IconTrash, IconX } from "@/components/Icons";
 import { PageHeader } from "@/components/PageHeader";
 import { useToast } from "@/components/Toast";
 import { useLoad } from "@/hooks/useLoad";
@@ -22,6 +22,17 @@ export function ShoppingView() {
     if (!v.trim()) return;
     await repo.addShoppingItems([{ name: v, amount: null, unit: null }]);
     setV("");
+    await reload();
+  }
+
+  async function clearAll() {
+    if (!confirm("Smazat celý nákupní seznam? Nejde to vrátit.")) return;
+    try {
+      await repo.clearShopping();
+      toast("Nákupní seznam je prázdný");
+    } catch {
+      toast("Smazání se nepovedlo", "error");
+    }
     await reload();
   }
 
@@ -90,6 +101,14 @@ export function ShoppingView() {
             }}
           >
             Jen smazat
+          </button>
+        </div>
+      )}
+
+      {list.length > 0 && (
+        <div className="mb-2 flex justify-end">
+          <button type="button" className="btn-ghost btn-sm text-danger" onClick={clearAll} data-testid="clear-shopping">
+            <IconTrash width={18} height={18} /> Smazat vše
           </button>
         </div>
       )}
