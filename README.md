@@ -73,6 +73,8 @@ Nutrimation odlehčí jakýkoliv recept: vložíte text, odkaz nebo fotku a dost
 - Tabulka náhrad s dopadem na chuť, srovnání surovin, bílkovin, tuků a sacharidů a postup odlehčené verze.
 - „Malá změna, velká proměna“: kolik by úspora udělala za rok, když jídlo jíte 1–7× týdně.
 - Volba počtu porcí s přepočtem surovin; suroviny i s množstvím jedním klikem do nákupního seznamu, stejné se sečtou; uložení do Mých receptů s filtrem „Jen odlehčené“ a souhrnem úspor.
+- Historie: posledních 30 odlehčení se pamatuje samo, i neuložená; dají se znovu otevřít, uložit do Mých receptů nebo smazat.
+- Sdílení receptu jako textu: na mobilu přes nabídku telefonu (WhatsApp a další), na počítači zkopírováním; příjemce nepotřebuje účet.
 - Navíc (v menu Další): rychlovka ze spíže (návrh receptů z toho, co je doma), spíž, vaření krok po kroku nahlas s hlasovými povely a časovači.
 - Tlačítko „Přegenerovat demo data“ vrátí demo účet do výchozího stavu.
 

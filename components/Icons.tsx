@@ -117,6 +117,11 @@ export const IconLogout = (p: P) => (
     <path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" />
   </svg>
 );
+export const IconShare = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 15V3M8 7l4-4 4 4M5 12v8h14v-8" />
+  </svg>
+);
 export const IconMore = (p: P) => (
   <svg {...base(p)}>
     <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth={3.5} />

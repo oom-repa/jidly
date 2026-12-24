@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "./db";
 import { DEMO_PANTRY, DEMO_RECIPES, DEMO_SHOPPING, daysAgo } from "./demo-seed";
-import { demoSeeded, pantryItems, recipeFavorites, recipeIngredients, recipes, recipeSteps, shoppingList, userSettings } from "./schema";
+import { demoSeeded, lightenHistory, pantryItems, recipeFavorites, recipeIngredients, recipes, recipeSteps, shoppingList, userSettings } from "./schema";
 
 // Ukázková data pro nového uživatele, ať po přihlášení nevidí prázdnou appku (obsah v lib/demo-seed.ts).
 
@@ -59,12 +59,13 @@ export async function ensureDemoData(userId: string) {
 }
 
 /**
- * „Přegenerovat demo data“: smaže všechna data uživatele (recepty, spíž, nákup, nastavení)
+ * „Přegenerovat demo data“: smaže všechna data uživatele (recepty, historii odlehčení, spíž, nákup, nastavení)
  * a nahraje výchozí sadu znovu. Volá se jen pro demo účty (kontrola v app/actions.ts).
  */
 export async function resetDemoData(userId: string) {
   await db().transaction(async (tx) => {
     await tx.delete(recipes).where(eq(recipes.userId, userId)); // ingredience a kroky smaže ON DELETE CASCADE
+    await tx.delete(lightenHistory).where(eq(lightenHistory.userId, userId));
     await tx.delete(recipeFavorites).where(eq(recipeFavorites.userId, userId));
     await tx.delete(pantryItems).where(eq(pantryItems.userId, userId));
     await tx.delete(shoppingList).where(eq(shoppingList.userId, userId));

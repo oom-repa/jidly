@@ -1,4 +1,5 @@
 import { boolean, date, integer, jsonb, numeric, pgTable, primaryKey, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import type { HistoryEntry } from "./history";
 import type { Lightening, RecipeSource } from "./types";
 
 // Zrcadlí migrations/*.sql – tabulky se zakládají migracemi, ne Drizzlem.
@@ -76,6 +77,17 @@ export const aiUsage = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.day] })],
 );
+
+/** Historie odlehčení (migrations/007), limit v lib/history.ts. */
+export const lightenHistory = pgTable("lighten_history", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").notNull(),
+  input: jsonb("input").$type<HistoryEntry["input"]>().notNull(),
+  result: jsonb("result").$type<HistoryEntry["result"]>().notNull(),
+  servings: integer("servings").notNull(),
+  recipeId: uuid("recipe_id"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
+});
 
 /** Uživatel už dostal ukázková data (lib/demo-data.ts). */
 export const demoSeeded = pgTable("demo_seeded", {
