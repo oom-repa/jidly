@@ -96,7 +96,9 @@ const post = (body: unknown) =>
 before(async () => {
   await q(`DROP SCHEMA IF EXISTS public CASCADE; DROP SCHEMA IF EXISTS neon_auth CASCADE; CREATE SCHEMA public; CREATE SCHEMA neon_auth;
     CREATE TABLE neon_auth."user" (id uuid PRIMARY KEY, email text NOT NULL UNIQUE, name text NOT NULL,
-      "emailVerified" boolean NOT NULL, "createdAt" timestamptz NOT NULL DEFAULT now())`);
+      "emailVerified" boolean NOT NULL, "createdAt" timestamptz NOT NULL DEFAULT now());
+    CREATE TABLE neon_auth.account (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), "providerId" text NOT NULL,
+      "userId" uuid NOT NULL REFERENCES neon_auth."user" ON DELETE CASCADE)`);
   execFileSync(process.execPath, ["scripts/migrate.mjs"], { env: { ...process.env, VERCEL_ENV: "" } });
   await q(await readFile("seed.sql", "utf8"));
 });
@@ -104,9 +106,10 @@ before(async () => {
 beforeEach(async () => {
   await q(`DELETE FROM recipes WHERE user_id IS NOT NULL;
     TRUNCATE lighten_history, recipe_favorites, pantry_items, shopping_list, user_settings, demo_seeded, ai_usage, signup_refs,
-      feedback, feedback_hits, auth_hits, neon_auth."user"`);
+      feedback, feedback_hits, auth_hits, neon_auth."user", neon_auth.account`);
   for (const u of [A, B, DEMO, UNVERIFIED]) {
     await q(`INSERT INTO neon_auth."user" (id, email, name, "emailVerified") VALUES ($1, $2, $3, $4)`, [u.id, u.email, u.name, u.emailVerified]);
+    await q(`INSERT INTO neon_auth.account ("providerId", "userId") VALUES ('credential', $1)`, [u.id]);
   }
 });
 
@@ -280,6 +283,14 @@ test("smazání účtu po něm nic nenechá a neuvolní denní strop AI", async 
   }
   assert.deepEqual(await q("SELECT user_email, author, message FROM feedback"), [{ user_email: null, author: null, message: "Nejde to" }]);
   assert.deepEqual(await q("SELECT sum(count)::int AS n FROM ai_usage"), [{ n: 7 }]);
+  assert.equal((await q(`SELECT 1 FROM neon_auth."user" WHERE id = $1`, [A.id])).length, 0);
+});
+
+test("účet bez hesla (Google) se maže opsáním e-mailu", async () => {
+  await q(`UPDATE neon_auth.account SET "providerId" = 'google' WHERE "userId" = $1`, [A.id]);
+  signInAs(A);
+  assert.match((await actions.deleteMyAccount(PASSWORD)) ?? "", /E-mail/);
+  assert.equal(await actions.deleteMyAccount("Anna@example.com"), null);
   assert.equal((await q(`SELECT 1 FROM neon_auth."user" WHERE id = $1`, [A.id])).length, 0);
 });
 

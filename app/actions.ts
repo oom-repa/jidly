@@ -5,7 +5,7 @@
 
 import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { headers } from "next/headers";
-import { deleteUserAccount, deleteUserContent } from "@/lib/account";
+import { deleteUserAccount, deleteUserContent, hasPassword } from "@/lib/account";
 import { checkPassword, requireUser } from "@/lib/auth";
 import { AUTH_LIMIT_MESSAGE, takeAuthSlot } from "@/lib/auth-limit";
 import { defaultStaples, normalizeName } from "@/lib/catalog";
@@ -340,14 +340,19 @@ export async function deleteMyData(): Promise<void> {
   await deleteUserContent(user.id);
 }
 
-/** Smaže účet i všechna data po ověření hesla. Vrací hlášku, když se nesmazal, jinak null. */
-export async function deleteMyAccount(password: string): Promise<string | null> {
+/** Smaže účet i všechna data. Potvrzuje se heslem, u účtu bez hesla (Google) opsáním e-mailu. Vrací hlášku, když se nesmazal, jinak null. */
+export async function deleteMyAccount(confirmation: string): Promise<string | null> {
   const user = await requireUser();
   if (isDemoEmail(user.email)) throw new Error("Ukázkový účet smazat nejde");
-  if (!PasswordSchema.safeParse(password).success) return "Zadejte heslo.";
+  if (!(await hasPassword(user.id))) {
+    if (NameSchema.parse(confirmation).toLowerCase() !== user.email.toLowerCase()) return "E-mail nesedí.";
+    await deleteUserAccount(user.id);
+    return null;
+  }
+  if (!PasswordSchema.safeParse(confirmation).success) return "Zadejte heslo.";
   const requestHeaders = await headers();
   if (!(await takeAuthSlot(db(), requestHeaders, "sign-in"))) return AUTH_LIMIT_MESSAGE;
-  if (!(await checkPassword(user.email, password, requestHeaders.get("origin") ?? ""))) return "Heslo nesedí.";
+  if (!(await checkPassword(user.email, confirmation, requestHeaders.get("origin") ?? ""))) return "Heslo nesedí.";
   await deleteUserAccount(user.id);
   return null;
 }
