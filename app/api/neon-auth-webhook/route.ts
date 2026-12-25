@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     const mail = authEmail(String(event.event_data?.link_type ?? ""), String(event.event_data?.link_url ?? ""));
     if (!mail || !email) return Response.json({ error: "Neznámý typ odkazu" }, { status: 400 });
     try {
-      await sendEmail(email, mail, event.event_id);
+      await sendEmail(email, mail);
       return Response.json({});
     } catch (error) {
       console.error("neon-auth-webhook: e-mail se neodeslal", error);
