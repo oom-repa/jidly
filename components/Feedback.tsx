@@ -131,7 +131,7 @@ function FeedbackPanel({ onClose }: { onClose: () => void }) {
           <span className="label">Kdo jste (nepovinné)</span>
           <input
             className="input"
-            placeholder="Jméno nebo e-mail"
+            placeholder="Jméno nebo e-mail pro potvrzení"
             value={author}
             onChange={(e) => setAuthor(e.target.value)}
             maxLength={120}

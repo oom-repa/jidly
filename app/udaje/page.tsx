@@ -51,7 +51,7 @@ export default async function PrivacyPage() {
             Ke zpětné vazbě přikládáme e-mail účtu, adresu stránky, prohlížeč, velikost okna, počet položek ve spíži a poslední chybu.
             Čte ji tým appky v soukromém repozitáři na GitHubu.
           </li>
-          <li>Appka běží na službě Vercel, databáze a účty na službě Neon ve Frankfurtu, e-maily k účtu rozesílá Cloudflare.</li>
+          <li>Appka běží na službě Vercel, databáze a účty na službě Neon ve Frankfurtu, e-maily k účtu a potvrzení zpětné vazby rozesílá Cloudflare.</li>
         </ul>
       </Section>
 

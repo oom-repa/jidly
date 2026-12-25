@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { after } from "next/server";
 import { eq, sql } from "drizzle-orm";
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -11,6 +12,8 @@ import {
   issueTitle,
   type FeedbackRecord,
 } from "@/lib/feedback";
+import { sendEmail } from "@/lib/email";
+import { CONFIRM_DAILY_LIMIT, SUPPORT_FROM, confirmationMail, emailIn, issueNumber } from "@/lib/feedback-confirm";
 import { createFeedbackIssue } from "@/lib/feedback-issue";
 import { feedback, pantryItems } from "@/lib/schema";
 import { takeFeedbackSlot } from "@/lib/feedback-limit";
@@ -75,5 +78,23 @@ export async function POST(request: Request) {
   const issueUrl = await createFeedbackIssue({ title: issueTitle(record), body: issueBody(record) });
   if (issueUrl) await db().update(feedback).set({ githubIssueUrl: issueUrl }).where(eq(feedback.id, saved.id));
 
+  const to = emailIn(input.author);
+  const number = issueNumber(issueUrl);
+  if (to && number) after(() => confirm(to, number));
+
   return Response.json({ ok: true });
+}
+
+/** Potvrzení na e-mail, který člověk sám napsal do „Kdo jste“. Chyba hlášení neshodí, jen se zapíše do logu. */
+async function confirm(to: string, number: number) {
+  try {
+    const [row] = await db()
+      .select({ n: sql<number>`count(*)::int` })
+      .from(feedback)
+      .where(sql`position(${to} in lower(${feedback.author})) > 0 AND ${feedback.createdAt} > now() - interval '1 day'`);
+    if ((row?.n ?? 0) > CONFIRM_DAILY_LIMIT) return;
+    await sendEmail(to, confirmationMail(number), SUPPORT_FROM);
+  } catch (error) {
+    console.error("Zpětná vazba: potvrzení se nepodařilo odeslat", error);
+  }
 }
