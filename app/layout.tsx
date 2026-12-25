@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import "./globals.css";
 import { RepoProvider } from "@/lib/repo/provider";
 import { AppShell } from "@/components/AppShell";
@@ -7,6 +8,7 @@ import { PwaRegister } from "@/components/PwaRegister";
 import { ToastProvider } from "@/components/Toast";
 import { currentUser } from "@/lib/auth";
 import { ensureDemoData } from "@/lib/demo-data";
+import { REF_COOKIE, cleanRef } from "@/lib/feedback";
 
 export const metadata: Metadata = {
   title: { default: "Nutrimation", template: "%s · Nutrimation" },
@@ -27,7 +29,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
   // Stránky si data načítají až v prohlížeči, takže ukázková data stačí založit tady.
-  if (user) await ensureDemoData(user.id);
+  if (user) await ensureDemoData(user, cleanRef((await cookies()).get(REF_COOKIE)?.value));
   return (
     <html lang="cs">
       <body>

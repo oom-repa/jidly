@@ -1,4 +1,4 @@
--- Jídly: spíž, recepty, nákupní seznam.
+-- Nutrimation: spíž, recepty, nákupní seznam.
 -- Uživatelé žijí v neon_auth (Neon Auth); tady jen jejich id jako text.
 -- Oprávnění (uživatel vidí jen svá data) se kontrolují na serveru v app/actions.ts.
 

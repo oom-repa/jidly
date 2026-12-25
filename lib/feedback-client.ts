@@ -55,7 +55,7 @@ export async function sendFeedback(payload: Payload): Promise<void> {
 /** Jednorázové otázky: nejvýš jednou za návštěvu (sessionStorage). */
 export function askedThisVisit(key: string): boolean {
   try {
-    return sessionStorage.getItem(`jidly:asked:${key}`) === "1";
+    return sessionStorage.getItem(`nutrimation:asked:${key}`) === "1";
   } catch {
     return false;
   }
@@ -63,7 +63,7 @@ export function askedThisVisit(key: string): boolean {
 
 export function markAsked(key: string) {
   try {
-    sessionStorage.setItem(`jidly:asked:${key}`, "1");
+    sessionStorage.setItem(`nutrimation:asked:${key}`, "1");
   } catch {
     // soukromý režim apod.
   }

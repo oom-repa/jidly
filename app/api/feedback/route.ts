@@ -4,8 +4,6 @@ import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isDemoEmail } from "@/lib/demo-account";
 import {
-  APP_NAME,
-  DEFAULT_FEEDBACK_REPO,
   FeedbackInputSchema,
   REF_COOKIE,
   cleanRef,
@@ -13,8 +11,9 @@ import {
   issueTitle,
   type FeedbackRecord,
 } from "@/lib/feedback";
+import { createFeedbackIssue } from "@/lib/feedback-issue";
 import { feedback, pantryItems } from "@/lib/schema";
-import { GITHUB_TIMEOUT_MS, takeFeedbackSlot } from "@/lib/feedback-limit";
+import { takeFeedbackSlot } from "@/lib/feedback-limit";
 
 /**
  * Zpětná vazba (i od nepřihlášených): uloží se do tabulky `feedback` a založí se issue
@@ -73,35 +72,8 @@ export async function POST(request: Request) {
     })
     .returning({ id: feedback.id });
 
-  const issueUrl = await createIssue(record);
+  const issueUrl = await createFeedbackIssue({ title: issueTitle(record), body: issueBody(record) });
   if (issueUrl) await db().update(feedback).set({ githubIssueUrl: issueUrl }).where(eq(feedback.id, saved.id));
 
   return Response.json({ ok: true });
-}
-
-async function createIssue(record: FeedbackRecord): Promise<string | null> {
-  const token = process.env.FEEDBACK_GITHUB_TOKEN;
-  if (!token) return null;
-  const repo = process.env.FEEDBACK_GITHUB_REPO || DEFAULT_FEEDBACK_REPO;
-  try {
-    const res = await fetch(`https://api.github.com/repos/${repo}/issues`, {
-      method: "POST",
-      signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": APP_NAME,
-      },
-      body: JSON.stringify({ title: issueTitle(record), body: issueBody(record), labels: [APP_NAME] }),
-    });
-    if (!res.ok) {
-      console.error("Zpětná vazba: issue se nepodařilo založit", res.status, await res.text());
-      return null;
-    }
-    return ((await res.json()) as { html_url?: string }).html_url ?? null;
-  } catch (error) {
-    console.error("Zpětná vazba: GitHub nedostupný", error);
-    return null;
-  }
 }

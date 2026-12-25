@@ -8,14 +8,12 @@ import { PageHeader } from "@/components/PageHeader";
 import { RecipeMeta } from "@/components/RecipeMeta";
 import { useLoad } from "@/hooks/useLoad";
 import { sourceLabel } from "@/lib/format";
-import { useRepo } from "@/lib/repo/provider";
 
 function strip(s: string) {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
 export function CookbookView({ initialLightened = false }: { initialLightened?: boolean }) {
-  const { signOut, user } = useRepo();
   const { data: recipes, loading, reload, repo } = useLoad((r) => r.listRecipes());
   const [q, setQ] = useState("");
   const [onlyFav, setOnlyFav] = useState(false);
@@ -36,17 +34,15 @@ export function CookbookView({ initialLightened = false }: { initialLightened?: 
     <>
       <PageHeader
         title="Moje recepty"
-        subtitle={user?.email ?? "Uložené recepty"}
+        subtitle="Uložené recepty"
         action={
           <div className="flex items-center gap-1">
             <Link href="/kucharka/novy" className="btn-primary btn-sm" aria-label="Nový recept">
               <IconPlus width={18} height={18} /> Nový
             </Link>
-            {user?.email && (
-              <button type="button" className="btn-ghost btn-sm" onClick={signOut}>
-                Odhlásit
-              </button>
-            )}
+            <Link href="/ucet" className="btn-ghost btn-sm">
+              Účet
+            </Link>
           </div>
         }
       />

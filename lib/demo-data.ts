@@ -1,7 +1,8 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "./db";
+import { isDemoEmail } from "./demo-account";
 import { DEMO_HISTORY, DEMO_PANTRY, DEMO_RECIPES, DEMO_SHOPPING, daysAgo } from "./demo-seed";
-import { demoSeeded, lightenHistory, pantryItems, recipeFavorites, recipeIngredients, recipes, recipeSteps, shoppingList, userSettings } from "./schema";
+import { demoSeeded, lightenHistory, pantryItems, recipeFavorites, recipeIngredients, recipes, recipeSteps, shoppingList, signupRefs, userSettings } from "./schema";
 
 // Ukázková data pro nového uživatele, ať po přihlášení nevidí prázdnou appku (obsah v lib/demo-seed.ts).
 
@@ -52,11 +53,28 @@ async function insertDemoData(tx: Tx, userId: string) {
   await tx.insert(shoppingList).values(DEMO_SHOPPING.map(([name, amount, unit], i) => ({ userId, name, amount, unit, createdAt: daysAgo(0, now, 2 - i) })));
 }
 
-/** Založí uživateli ukázková data, pokud ještě žádná nedostal a nemá vlastní recepty. Idempotentní. */
-export async function ensureDemoData(userId: string) {
+/** Poslední 3:00 pražského času: od té doby má být sdílený demo účet ve výchozím stavu. */
+const lastNight = sql`(date_trunc('day', now() AT TIME ZONE 'Europe/Prague' - interval '3 hours') + interval '3 hours') AT TIME ZONE 'Europe/Prague'`;
+
+/**
+ * Založí uživateli ukázková data, pokud ještě žádná nedostal a nemá vlastní recepty. Idempotentní.
+ * Sdílený demo účet navíc při prvním otevření po třetí ráno vrátí do výchozího stavu (bez cronu a dalšího tajemství).
+ * `ref` = odkud nový uživatel přišel (?od=).
+ */
+export async function ensureDemoData({ id: userId, email }: { id: string; email: string }, ref: string | null = null) {
   try {
     const [done] = await db().select().from(demoSeeded).where(eq(demoSeeded.userId, userId));
-    if (done) return;
+    if (done) {
+      if (isDemoEmail(email)) await resetDemoData(userId, true);
+      return;
+    }
+    if (ref && !isDemoEmail(email)) {
+      await db()
+        .insert(signupRefs)
+        .values({ userId, ref })
+        .onConflictDoNothing()
+        .catch((error) => console.error("Původ účtu se nepodařilo zapsat", error));
+    }
     await db().transaction(async (tx) => {
       // Primární klíč demo_seeded: souběžný požadavek tu počká a pak nic nevloží.
       const marked = await tx.insert(demoSeeded).values({ userId }).onConflictDoNothing().returning();
@@ -73,16 +91,22 @@ export async function ensureDemoData(userId: string) {
 /**
  * „Přegenerovat demo data“: smaže všechna data uživatele (recepty, historii odlehčení, spíž, nákup, nastavení)
  * a nahraje výchozí sadu znovu. Volá se jen pro demo účty (kontrola v app/actions.ts).
+ * `onlyStale` = jen když jsou data z doby před poslední nocí.
  */
-export async function resetDemoData(userId: string) {
+export async function resetDemoData(userId: string, onlyStale = false) {
   await db().transaction(async (tx) => {
+    // Smazaný řádek je zároveň zámek: souběžný požadavek počká a pak už nemá co obnovovat.
+    const stale = await tx
+      .delete(demoSeeded)
+      .where(onlyStale ? sql`${demoSeeded.userId} = ${userId} AND ${demoSeeded.seededAt} < ${lastNight}` : eq(demoSeeded.userId, userId))
+      .returning();
+    if (onlyStale && !stale.length) return;
     await tx.delete(recipes).where(eq(recipes.userId, userId)); // ingredience a kroky smaže ON DELETE CASCADE
     await tx.delete(lightenHistory).where(eq(lightenHistory.userId, userId));
     await tx.delete(recipeFavorites).where(eq(recipeFavorites.userId, userId));
     await tx.delete(pantryItems).where(eq(pantryItems.userId, userId));
     await tx.delete(shoppingList).where(eq(shoppingList.userId, userId));
     await tx.delete(userSettings).where(eq(userSettings.userId, userId));
-    await tx.delete(demoSeeded).where(eq(demoSeeded.userId, userId));
     await tx.insert(demoSeeded).values({ userId });
     await insertDemoData(tx, userId);
   });

@@ -28,6 +28,11 @@ export function clientIp(headers: Pick<Headers, "get">, env: Record<string, stri
   return real?.trim() || headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "neznámá";
 }
 
+/** Otisk adresy klienta (adresa samotná se nikam neukládá). */
+export function ipHash(headers: Pick<Headers, "get">) {
+  return createHash("sha256").update(`${process.env.DATABASE_URL}|${clientIp(headers)}`).digest("hex");
+}
+
 /** Rozhodnutí podle počtů už přijatých hlášení; null = smí projít. */
 export function limitMessage(counts: { ip: number; user: number; day: number }, limits = feedbackLimits()) {
   if (counts.day >= limits.perDay) return DAILY_MESSAGE;
@@ -41,19 +46,19 @@ export async function takeFeedbackSlot<T extends Record<string, unknown>>(
   headers: Pick<Headers, "get">,
   userId: string | null | undefined,
 ): Promise<string | null> {
-  const ipHash = createHash("sha256").update(`${process.env.DATABASE_URL}|${clientIp(headers)}`).digest("hex");
+  const hash = ipHash(headers);
   const user = userId ?? null;
   const take = db.transaction(async (tx) => {
     // Zámek, aby souběžná odeslání nepřekročila limit.
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('feedback_hits'))`);
     await tx.execute(sql`DELETE FROM feedback_hits WHERE created_at < now() - interval '1 day'`);
     const { rows } = await tx.execute<{ ip: number; user: number; day: number }>(sql`
-      SELECT count(*) FILTER (WHERE recent AND ip_hash = ${ipHash})::int AS ip,
+      SELECT count(*) FILTER (WHERE recent AND ip_hash = ${hash})::int AS ip,
              count(*) FILTER (WHERE recent AND user_id = ${user}::text)::int AS "user",
              count(*)::int AS day
       FROM (SELECT *, created_at > now() - make_interval(mins => ${WINDOW_MINUTES}::int) AS recent FROM feedback_hits) h`);
     const message = limitMessage(rows[0]);
-    if (!message) await tx.execute(sql`INSERT INTO feedback_hits (ip_hash, user_id) VALUES (${ipHash}, ${user}::text)`);
+    if (!message) await tx.execute(sql`INSERT INTO feedback_hits (ip_hash, user_id) VALUES (${hash}, ${user}::text)`);
     return message;
   });
   return take.catch((error) => {

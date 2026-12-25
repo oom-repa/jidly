@@ -54,6 +54,7 @@ export type NeonAuthWebhookEvent = {
   event_id?: string;
   event_type?: string;
   user?: { email?: string };
+  event_data?: { link_type?: string; link_url?: string };
 };
 
 /** Ověří podpis a stáří (max 5 min) a vrátí rozparsovaný payload; jinak vyhodí chybu. */

@@ -2,10 +2,10 @@ import { z } from "zod";
 
 // Zpětná vazba: sdílené typy, validace a text issue. Čistý modul (bez Next/DB), testy v tests/feedback.test.ts.
 
-export const APP_NAME = "jidly";
+export const APP_NAME = "nutrimation";
 export const DEFAULT_FEEDBACK_REPO = "oom-repa/zpetna-vazba";
 /** Cookie s `?od=jmeno` z odkazu pro konkrétního člověka. */
-export const REF_COOKIE = "jidly_od";
+export const REF_COOKIE = "nutrimation_od";
 
 export const KIND_LABELS = { bug: "Chyba", idea: "Nápad", impression: "Dojem", rating: "Hodnocení" } as const;
 export const TOPIC_LABELS = { recipe_suggestion: "Navržený recept", cook_done: "Po dovaření" } as const;
