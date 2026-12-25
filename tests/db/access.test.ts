@@ -7,7 +7,7 @@ import type { AppUser } from "../../lib/account.ts";
 import { DEMO_HISTORY } from "../../lib/demo-seed.ts";
 import type { HistoryEntry } from "../../lib/history.ts";
 import type { RecipeInput } from "../../lib/types.ts";
-import { PASSWORD, signInAs } from "./stubs.ts";
+import { PASSWORD, deferred, signInAs } from "./stubs.ts";
 
 // Dva uživatelé nad skutečným Postgresem: nikdo nevidí, nezmění ani nesmaže cizí data. Spuštění v README.
 // Databázi test na začátku smaže, proto běží jen proti místní adrese.
@@ -148,6 +148,31 @@ test("zpětná vazba jde poslat i bez přihlášení a účet doplní server", a
     { user_id: null, user_email: null },
     { user_id: B.id, user_email: B.email },
   ]);
+});
+
+test("potvrzení zpětné vazby jde jen na vyplněný e-mail a nejvýš stokrát denně", async (t) => {
+  const env = { FEEDBACK_GITHUB_TOKEN: "t", CLOUDFLARE_ACCOUNT_ID: "a", CLOUDFLARE_EMAIL_TOKEN: "t" };
+  Object.assign(process.env, env);
+  t.after(() => Object.keys(env).forEach((key) => delete process.env[key]));
+  const mails: { from: { address: string }; to: string; subject: string }[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string, init: { body: string }) => {
+    if (url.includes("cloudflare")) mails.push(JSON.parse(init.body));
+    return Response.json({ html_url: "https://github.com/oom-repa/zpetna-vazba/issues/41" });
+  });
+  const send = async (author: string) => {
+    assert.equal((await feedback.POST(post({ kind: "idea", message: "Nápad", author }))).status, 200);
+    await Promise.all(deferred.splice(0));
+  };
+
+  signInAs(null);
+  await send("Oskar");
+  assert.equal(mails.length, 0);
+  await send("Jan, Jan@Example.com");
+  assert.deepEqual([mails[0].from.address, mails[0].to], ["support@nutrimation.com", "jan@example.com"]);
+  assert.match(mails[0].subject, /č\. 41/);
+  await q("INSERT INTO feedback (kind, author) SELECT 'idea', 'jan@example.com' FROM generate_series(1, 99)");
+  await send("jan@example.com");
+  assert.equal(mails.length, 1);
 });
 
 test("cizí data nejsou vidět", async () => {

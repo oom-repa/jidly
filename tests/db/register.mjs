@@ -9,7 +9,7 @@ const STUBBED = new Set([new URL("lib/auth", root).href, new URL("lib/llm/anthro
 
 registerHooks({
   resolve(specifier, context, next) {
-    if (specifier === "next/headers") return { url: stub, shortCircuit: true };
+    if (specifier === "next/headers" || specifier === "next/server") return { url: stub, shortCircuit: true };
     const ours = specifier.startsWith("@/") || (specifier.startsWith(".") && context.parentURL?.startsWith("file:") && !context.parentURL.includes("/node_modules/"));
     if (!ours) return next(specifier, context);
     const url = specifier.startsWith("@/") ? new URL(specifier.slice(2), root) : new URL(specifier, context.parentURL);

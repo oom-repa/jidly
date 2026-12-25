@@ -122,6 +122,8 @@ Projekt napojený na repo, framework **Next.js** (výslovně), region `fra1`, bu
 
 **E-maily k účtu:** české texty (`lib/auth-emails.ts`) posílá webhook na událost `send.magic_link` přes Cloudflare Email Service z `ucet@nutrimation.com` (`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_TOKEN`; nejvýš 200 e-mailů denně). Neon Auth má stejný účet nastavený jako SMTP (`smtp.mx.cloudflare.net:465`), jinak potvrzovací odkazy neumí. Webhook `https://nutrimation.com/api/neon-auth-webhook` se nastavuje v Neon Auth (*Settings → Better Auth → Webhooks*), přesměrování nenásleduje.
 
+**Potvrzení zpětné vazby:** kdo do „Kdo jste“ napíše e-mail, dostane po založení issue potvrzení s jeho číslem ze `support@nutrimation.com` (`lib/feedback-confirm.ts`, stejné proměnné jako e-maily k účtu; nejvýš 100 denně na adresu, počítá se do společného stropu 200).
+
 **Přehled testování:** `/prehled` ukáže účtům z `ADMIN_EMAILS` (jen s potvrzeným e-mailem) počty: účty, registrace po dnech, odkud lidé přišli, odlehčení, recepty, dovaření, palce a čerpání AI. Obsah receptů neukazuje.
 
 **Smazání dat testerů:** `npm run db:wipe-testers` vypíše počty, s `-- --smazat` smaže. Účty, zpětná vazba a ukázkové recepty zůstanou. Předtím snapshot v Neonu.
