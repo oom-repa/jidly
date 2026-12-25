@@ -18,7 +18,7 @@ import { SuggestResponseSchema, type SuggestRequest, type SuggestedRecipe } from
 import { detectTimerSeconds } from "@/lib/timer-detect";
 import type { Ingredient } from "@/lib/types";
 
-const PREFS_KEY = "jidly:prefs";
+const PREFS_KEY = "nutrimation:prefs";
 type Prefs = Pick<SuggestRequest, "servings" | "max_time_min" | "meal_type" | "diet">;
 const DEFAULT_PREFS: Prefs = { servings: 4, max_time_min: null, meal_type: "dinner", diet: "none" };
 
@@ -183,13 +183,23 @@ export function SuggestView() {
                     text: s.text,
                     timer_seconds: s.timer_seconds ?? detectTimerSeconds(s.text),
                   })),
-                });
+                }).catch(() => null);
+                if (!saved) {
+                  toast("Uložení se nepovedlo. Recept je možná moc dlouhý, nebo máte účet plný.", "error");
+                  return undefined;
+                }
                 toast("Uloženo do Mých receptů");
                 return saved.id;
               }}
               onShop={async (missing) => {
-                await repo.addShoppingItems(missing);
-                toast(`${missing.length} položek v nákupním seznamu`);
+                try {
+                  await repo.addShoppingItems(missing);
+                  toast(`${missing.length} položek v nákupním seznamu`);
+                  return true;
+                } catch {
+                  toast("Přidání do nákupu se nepovedlo", "error");
+                  return false;
+                }
               }}
             />
           ))}
@@ -207,7 +217,7 @@ function SuggestedCard({
 }: {
   recipe: SuggestedRecipe;
   onSave: () => Promise<string | undefined>;
-  onShop: (missing: Ingredient[]) => Promise<void>;
+  onShop: (missing: Ingredient[]) => Promise<boolean>;
 }) {
   const router = useRouter();
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -308,8 +318,7 @@ function SuggestedCard({
             data-testid="add-missing"
             disabled={shopped}
             onClick={async () => {
-              await onShop(missing.map(({ name, amount, unit }) => ({ name, amount, unit })));
-              setShopped(true);
+              setShopped(await onShop(missing.map(({ name, amount, unit }) => ({ name, amount, unit }))));
             }}
           >
             <IconCart width={18} height={18} /> {shopped ? "V nákupním seznamu" : `Chybějící do nákupu (${missing.length})`}

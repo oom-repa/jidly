@@ -21,8 +21,9 @@ export async function streamStructured(opts: {
   onError?: () => Promise<void>;
 }): Promise<Response> {
   if (!process.env.ANTHROPIC_API_KEY) {
+    console.error("[llm] chybí ANTHROPIC_API_KEY");
     await opts.onError?.();
-    return Response.json({ error: "Na serveru chybí ANTHROPIC_API_KEY." }, { status: 503 });
+    return Response.json({ error: "AI teď není dostupná, zkuste to později." }, { status: 503 });
   }
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
@@ -55,9 +56,7 @@ export async function streamStructured(opts: {
             ? stop === "refusal"
               ? "Tenhle obsah model odmítl zpracovat. Zkuste recept vložit jako text."
               : "Model nevrátil žádnou odpověď. Zkuste to znovu, nebo recept vložte jako text."
-            : error instanceof Error
-              ? error.message
-              : String(error);
+            : "Spojení s AI se přerušilo, zkuste to znovu.";
         controller.enqueue(encoder.encode(`${STREAM_ERROR}${message}`));
       }
       controller.close();

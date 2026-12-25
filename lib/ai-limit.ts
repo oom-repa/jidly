@@ -1,9 +1,10 @@
 import { sql } from "drizzle-orm";
 import { db } from "./db";
+import { createFeedbackIssue } from "./feedback-issue";
 
 // Denní strop volání AI (kvůli nákladům): na uživatele a celkem za všechny. Den podle Europe/Prague.
 
-export const AI_LIMIT_MESSAGE = "Dnešní limit AI je vyčerpaný, zkus to zítra";
+export const AI_LIMIT_MESSAGE = "Dnešní limit AI je vyčerpaný, zkuste to zítra";
 
 export class AiLimitError extends Error {
   constructor() {
@@ -11,13 +12,13 @@ export class AiLimitError extends Error {
   }
 }
 
-const perUserLimit = () => Number(process.env.AI_DAILY_LIMIT_PER_USER) || 30;
-const totalLimit = () => Number(process.env.AI_DAILY_LIMIT_TOTAL) || 300;
+const perUserLimit = () => Number(process.env.AI_DAILY_LIMIT_PER_USER) || 15;
+export const totalLimit = () => Number(process.env.AI_DAILY_LIMIT_TOTAL) || 300;
 const today = sql`(now() AT TIME ZONE 'Europe/Prague')::date`;
 
 /** Atomicky ověří oba limity a započte jedno volání; při překročení vyhodí AiLimitError. */
 export async function reserveAiCall(userId: string) {
-  await db().transaction(async (tx) => {
+  const lastOne = await db().transaction(async (tx) => {
     // Zámek na celý den, ať dvě souběžná volání nepřetáhnou celkový limit.
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('ai_usage'), hashtext(${today}::text))`);
     const { rows } = await tx.execute<{ mine: number; total: number }>(sql`
@@ -28,7 +29,14 @@ export async function reserveAiCall(userId: string) {
     await tx.execute(sql`
       INSERT INTO ai_usage (user_id, day, count) VALUES (${userId}, ${today}, 1)
       ON CONFLICT (user_id, day) DO UPDATE SET count = ai_usage.count + 1`);
+    return rows[0].total + 1 === totalLimit();
   });
+  if (lastOne) {
+    await createFeedbackIssue({
+      title: "[Provoz] Denní strop AI je vyčerpaný",
+      body: `Dnes proběhlo všech ${totalLimit()} volání AI, do půlnoci už nikdo nic neodlehčí. Strop je v AI_DAILY_LIMIT_TOTAL, přehled účtů na /prehled.`,
+    });
+  }
 }
 
 /** Neúspěšné volání AI se do limitu nepočítá. */

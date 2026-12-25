@@ -95,6 +95,13 @@ export const demoSeeded = pgTable("demo_seeded", {
   seededAt: timestamp("seeded_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
 });
 
+/** Odkud účet přišel (?od=), migrations/007. */
+export const signupRefs = pgTable("signup_refs", {
+  userId: text("user_id").primaryKey(),
+  ref: text("ref").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
+});
+
 /** Zpětná vazba z appky (migrations/004_feedback.sql). */
 export const feedback = pgTable("feedback", {
   id: uuid("id").primaryKey().defaultRandom(),

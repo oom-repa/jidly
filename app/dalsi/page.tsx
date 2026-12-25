@@ -30,6 +30,12 @@ const MORE = [
     title: "Vlastní recept",
     text: "Ručně založený recept, třeba ten, který odlehčíte později.",
   },
+  {
+    href: "/ucet",
+    emoji: "👤",
+    title: "Účet",
+    text: "Přihlášený e-mail, změna hesla, odhlášení, smazání dat nebo účtu.",
+  },
 ];
 
 export default function MorePage() {
@@ -51,9 +57,12 @@ export default function MorePage() {
           </li>
         ))}
       </ul>
-      <p className="text-muted mt-6 text-center text-sm">
+      <p className="text-muted mt-6 flex justify-center gap-4 text-sm">
         <Link href="/o-demu" className="underline">
-          O tomto demu
+          O testovací verzi
+        </Link>
+        <Link href="/udaje" className="underline">
+          Zpracování údajů
         </Link>
       </p>
     </>

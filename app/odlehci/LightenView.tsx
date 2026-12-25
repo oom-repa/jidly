@@ -178,7 +178,11 @@ export function LightenView({ recipeId }: { recipeId?: string }) {
         text: s.text,
         timer_seconds: s.timer_seconds ?? detectTimerSeconds(s.text),
       })),
-    });
+    }).catch(() => null);
+    if (!saved) {
+      toast("Uložení se nepovedlo. Recept je možná moc dlouhý, nebo máte účet plný.", "error");
+      return null;
+    }
     setSavedId(saved.id);
     void reloadRecipes();
     void historyId.current

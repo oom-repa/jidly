@@ -1,9 +1,9 @@
 // Spustí nové SQL soubory z migrations/ (v abecedním pořadí) a zapíše je do tabulky _migrations.
-// Na Vercelu běží jen při produkčním buildu, preview deploye databázi nemění.
+// Na Vercelu běží při produkčním buildu. Na náhledech jen s PREVIEW_DATABASE=1, tedy až mají vlastní databázi (větev preview).
 import { readdir, readFile } from "node:fs/promises";
 import pg from "pg";
 
-if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production") {
+if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production" && process.env.PREVIEW_DATABASE !== "1") {
   console.log(`migrate: přeskočeno (VERCEL_ENV=${process.env.VERCEL_ENV})`);
   process.exit(0);
 }

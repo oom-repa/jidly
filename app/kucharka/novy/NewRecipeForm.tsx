@@ -61,8 +61,8 @@ export function NewRecipeForm() {
       });
       toast("Recept uložen");
       router.replace(`/kucharka/${saved.id}`);
-    } catch (err) {
-      toast(err instanceof Error ? err.message : "Uložení selhalo", "error");
+    } catch {
+      toast("Uložení se nepovedlo. Recept je možná moc dlouhý, nebo máte účet plný.", "error");
       setBusy(false);
     }
   }
@@ -76,7 +76,7 @@ export function NewRecipeForm() {
       <form onSubmit={submit} className="card flex flex-col gap-3">
         <label>
           <span className="label">Název</span>
-          <input className="input" required value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input className="input" required maxLength={300} value={title} onChange={(e) => setTitle(e.target.value)} />
         </label>
         <div className="grid grid-cols-3 gap-2">
           <label>

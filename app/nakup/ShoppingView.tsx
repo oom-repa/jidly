@@ -20,8 +20,12 @@ export function ShoppingView() {
   async function add(e: FormEvent) {
     e.preventDefault();
     if (!v.trim()) return;
-    await repo.addShoppingItems([{ name: v, amount: null, unit: null }]);
-    setV("");
+    try {
+      await repo.addShoppingItems([{ name: v, amount: null, unit: null }]);
+      setV("");
+    } catch {
+      toast("Přidání se nepovedlo. Položka je moc dlouhá, nebo je seznam plný.", "error");
+    }
     await reload();
   }
 
@@ -68,6 +72,7 @@ export function ShoppingView() {
           placeholder="Přidat položku…"
           value={v}
           onChange={(e) => setV(e.target.value)}
+          maxLength={200}
           aria-label="Nová položka"
         />
         <button className="btn-primary px-4" aria-label="Přidat" disabled={!v.trim()}>
