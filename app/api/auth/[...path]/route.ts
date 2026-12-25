@@ -3,7 +3,6 @@ import { verifyDemoEmail } from "@/lib/account";
 import { AUTH_LIMIT_MESSAGE, takeAuthSlot, type AuthHitKind } from "@/lib/auth-limit";
 import { db } from "@/lib/db";
 import { isDemoEmail, resolveDemoLogin } from "@/lib/demo-account";
-import { isGoogleLogin } from "@/lib/google-login";
 import { SIGNUP_CLOSED_MESSAGE, isSignupClosed } from "@/lib/signup";
 
 type Context = { params: Promise<{ path: string[] }> };
@@ -11,7 +10,6 @@ type Context = { params: Promise<{ path: string[] }> };
 /** Jen to, co appka používá; ostatní cesty Neon Auth (organizace, kódy, správa) přes nás nevedou. */
 const POST_PATHS: Record<string, AuthHitKind | null> = {
   "sign-in/email": "sign-in",
-  "sign-in/social": "sign-in",
   "sign-up/email": "sign-up",
   "sign-out": null,
   "send-verification-email": "email",
@@ -32,7 +30,6 @@ export async function POST(request: Request, context: Context) {
   const kind = POST_PATHS[path];
   if (kind && !(await takeAuthSlot(db(), request.headers, kind))) return deny(AUTH_LIMIT_MESSAGE, 429, "TOO_MANY_REQUESTS");
 
-  if (path === "sign-in/social" && !isGoogleLogin()) return deny("Neznámá akce", 404, "NOT_FOUND");
   if (path === "sign-in/email") {
     const demo = await demoSignIn(request);
     if (demo) return demo;

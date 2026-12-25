@@ -35,7 +35,6 @@ export default async function PrivacyPage() {
       <Section title="Co ukládáme">
         <ul className="list-disc pl-5">
           <li>E-mail, jméno a heslo k účtu (heslo jen zašifrovaně) a informaci, z jakého odkazu jste přišli.</li>
-          <li>Když se přihlásíte přes Google, předá nám váš e-mail, jméno a odkaz na profilovou fotku.</li>
           <li>Recepty, historii odlehčení, spíž a nákupní seznam.</li>
           <li>U přihlášení IP adresu a prohlížeč. Kvůli ochraně před zneužitím ještě den otisk IP adresy.</li>
           <li>Počet volání AI za den.</li>

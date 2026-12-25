@@ -43,7 +43,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Stránky s jednorázovým odkazem nebo cizími e-maily do mezipaměti nepatří.
-  if (url.searchParams.has("neon_auth_session_verifier") || url.pathname.startsWith("/auth/") || url.pathname.startsWith("/prehled")) return;
+  if (url.pathname.startsWith("/auth/") || url.pathname.startsWith("/prehled")) return;
 
   if (req.mode === "navigate") {
     event.respondWith(

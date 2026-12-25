@@ -8,16 +8,8 @@ import { AuthFrame, FormError, PasswordField } from "@/components/auth-ui";
 import { authClient } from "@/lib/auth-client";
 import { authErrorCode, authErrorText } from "@/lib/auth-errors";
 
-type Props = {
-  mode: "sign-in" | "sign-up";
-  /** Hláška nad formulářem (e-mail potvrzený, heslo změněné). */
-  notice?: string;
-  noticeIsError?: boolean;
-  /** Nabídnout i přihlášení přes Google. */
-  google?: boolean;
-};
-
-export function AuthForm({ mode, notice, noticeIsError = false, google = false }: Props) {
+/** `notice` = hláška nad formulářem (e-mail potvrzený, heslo změněné). */
+export function AuthForm({ mode, notice, noticeIsError = false }: { mode: "sign-in" | "sign-up"; notice?: string; noticeIsError?: boolean }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   /** E-mail, který čeká na potvrzení. */
@@ -51,24 +43,6 @@ export function AuthForm({ mode, notice, noticeIsError = false, google = false }
     } catch (e) {
       if (authErrorCode(e) === "EMAIL_NOT_VERIFIED") setWaiting({ email, justSent: false });
       else setError(authErrorText(e));
-      setPending(false);
-    }
-  }
-
-  // Návrat musí vést na stránku jen pro přihlášené, tam proxy.ts dokončí přihlášení.
-  async function continueWithGoogle() {
-    setPending(true);
-    setError("");
-    try {
-      const { origin } = window.location;
-      const { error } = await authClient.signIn.social({
-        provider: "google",
-        callbackURL: `${origin}/odlehci`,
-        errorCallbackURL: `${origin}/auth/sign-in?google=1`,
-      });
-      if (error) throw error;
-    } catch (e) {
-      setError(authErrorText(e));
       setPending(false);
     }
   }
@@ -138,11 +112,6 @@ export function AuthForm({ mode, notice, noticeIsError = false, google = false }
         <button disabled={pending} className="btn-primary mt-1">
           {pending ? "Moment…" : signUp ? "Založit účet" : "Přihlásit se"}
         </button>
-        {google && (
-          <button type="button" disabled={pending} className="btn-secondary" onClick={continueWithGoogle}>
-            Pokračovat přes Google
-          </button>
-        )}
         {!signUp && (
           <Link href="/auth/forgot-password" className="text-muted text-center text-sm underline">
             Zapomněli jste heslo?

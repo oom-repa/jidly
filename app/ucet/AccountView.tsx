@@ -10,9 +10,7 @@ import { authClient } from "@/lib/auth-client";
 import { authErrorText } from "@/lib/auth-errors";
 import { useRepo } from "@/lib/repo/provider";
 
-type Props = { email: string; name: string; verified: boolean; demo: boolean; hasPassword: boolean };
-
-export function AccountView({ email, name, verified, demo, hasPassword }: Props) {
+export function AccountView({ email, name, verified, demo }: { email: string; name: string; verified: boolean; demo: boolean }) {
   const { signOut } = useRepo();
   return (
     <>
@@ -44,19 +42,9 @@ export function AccountView({ email, name, verified, demo, hasPassword }: Props)
           </section>
         ) : (
           <>
-            {hasPassword ? (
-              <ChangePassword />
-            ) : (
-              <section className="card flex flex-col gap-3">
-                <h2 className="text-lg font-black">Heslo</h2>
-                <p className="text-sm">Přihlašujete se přes Google, heslo tu nemáte. Když chcete, pošleme odkaz, přes který si ho nastavíte.</p>
-                <Link href="/auth/forgot-password" className="btn-secondary">
-                  Nastavit heslo
-                </Link>
-              </section>
-            )}
+            <ChangePassword />
             <DeleteData />
-            <DeleteAccount hasPassword={hasPassword} />
+            <DeleteAccount />
           </>
         )}
         <Link href="/udaje" className="text-muted text-center text-sm underline">
@@ -134,19 +122,19 @@ function DeleteData() {
   );
 }
 
-function DeleteAccount({ hasPassword }: { hasPassword: boolean }) {
+function DeleteAccount() {
   const { repo } = useRepo();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const confirmation = String(new FormData(event.currentTarget).get("confirmation"));
+    const password = String(new FormData(event.currentTarget).get("password"));
     if (!confirm("Opravdu smazat účet i všechna data? Nejde to vrátit.")) return;
     setPending(true);
     setError("");
     try {
-      const refused = await repo.deleteMyAccount(confirmation);
+      const refused = await repo.deleteMyAccount(password);
       if (refused) {
         setError(refused);
         setPending(false);
@@ -166,14 +154,7 @@ function DeleteAccount({ hasPassword }: { hasPassword: boolean }) {
       <p className="text-muted text-sm">
         Smaže účet i všechna data. Text zpětné vazby, kterou jste poslali, zůstane bez vašeho jména a e-mailu.
       </p>
-      {hasPassword ? (
-        <PasswordField name="confirmation" label="Heslo pro potvrzení" />
-      ) : (
-        <label>
-          <span className="label">Pro potvrzení opište svůj e-mail</span>
-          <input name="confirmation" type="email" required autoComplete="off" className="input" />
-        </label>
-      )}
+      <PasswordField name="password" label="Heslo pro potvrzení" />
       <FormError>{error}</FormError>
       <button className="btn-secondary text-danger" disabled={pending}>
         {pending ? "Mažu…" : "Smazat účet"}

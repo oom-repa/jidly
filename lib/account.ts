@@ -17,14 +17,6 @@ export async function findUser(id: string): Promise<AppUser | null> {
   return rows[0] ?? null;
 }
 
-/** Má účet heslo? Kdo se přihlašuje jen přes Google, ho nemá. */
-export async function hasPassword(userId: string): Promise<boolean> {
-  const { rows } = await db().execute(
-    sql`SELECT 1 FROM neon_auth.account WHERE "userId"::text = ${userId} AND "providerId" = 'credential' LIMIT 1`,
-  );
-  return rows.length > 0;
-}
-
 /** Demo účet nemá schránku, e-mail mu proto potvrdí server. */
 export async function verifyDemoEmail(email: string) {
   if (!DEMO_EMAILS.includes(email)) return;
