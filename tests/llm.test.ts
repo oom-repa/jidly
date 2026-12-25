@@ -45,6 +45,7 @@ test("nevalidní odpověď modelu neprojde", () => {
 test("Odlehči: náhrady a ušetřené kcal", () => {
   const raw = {
     is_recipe: true,
+    original_estimated: false,
     original_title: "Kuře na smetaně",
     title: "Kuře na smetaně z 12% smetany",
     servings: 4,
@@ -75,7 +76,8 @@ test("Odlehči: vstup je právě jedno z textu, odkazu a fotky", () => {
   assert.ok(LightenRequestSchema.safeParse({ url: "https://www.recepty.cz/recept/gulas" }).success);
   assert.ok(LightenRequestSchema.safeParse({ image: { media_type: "image/jpeg", data: "A".repeat(200) } }).success);
   assert.equal(LightenRequestSchema.safeParse({}).success, false);
-  assert.equal(LightenRequestSchema.safeParse({ recipe_text: "krátké" }).success, false);
+  assert.ok(LightenRequestSchema.safeParse({ recipe_text: "guláš" }).success, "stačí název jídla");
+  assert.equal(LightenRequestSchema.safeParse({ recipe_text: " a " }).success, false);
   assert.equal(
     LightenRequestSchema.safeParse({ recipe_text: "Guláš: 1 kg hovězího, 3 cibule.", url: "https://a.cz/b" }).success,
     false,

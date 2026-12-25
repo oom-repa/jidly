@@ -21,7 +21,8 @@ export function useLoad<T>(fn: (repo: Repo) => Promise<T>, deps: Array<string | 
       setData(await fnRef.current(repo));
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      console.error("Načtení se nepovedlo", e);
+      setError("Načtení se nepovedlo, zkuste stránku obnovit.");
     } finally {
       setLoading(false);
     }

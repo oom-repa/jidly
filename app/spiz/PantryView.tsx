@@ -41,20 +41,28 @@ export function PantryView() {
     try {
       await repo.addPantryItem(norm, false);
       await reload();
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "Chyba", "error");
+    } catch {
+      toast("Přidání se nepovedlo", "error");
     }
   }
 
   async function remove(item: PantryItem) {
-    await repo.removePantryItem(item.id);
+    try {
+      await repo.removePantryItem(item.id);
+    } catch {
+      toast("Odebrání se nepovedlo", "error");
+    }
     await reload();
   }
 
   async function toggleStaple(name: string, on: boolean) {
     const existing = pantry.find((p) => normalizeName(p.name) === normalizeName(name));
-    if (on) await repo.addPantryItem(name, true);
-    else if (existing) await repo.removePantryItem(existing.id);
+    try {
+      if (on) await repo.addPantryItem(name, true);
+      else if (existing) await repo.removePantryItem(existing.id);
+    } catch {
+      toast("Změna se nepovedla", "error");
+    }
     await reload();
   }
 

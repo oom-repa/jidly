@@ -36,22 +36,27 @@ function Landing() {
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-8 px-5 py-10">
       <header className="text-center">
         <LogoMark size={88} className="mx-auto mb-2" />
+        <p className="bg-butter-soft mx-auto mb-2 w-fit rounded-full px-3 py-1 text-xs font-extrabold">Testovací verze</p>
         <h1 className="text-4xl font-black tracking-tight sm:text-5xl">Nutrimation</h1>
         <p className="mt-3 text-2xl font-black">Odlehčíme jakýkoliv recept.</p>
         <p className="text-muted mx-auto mt-2 max-w-xl">
           Vložte svůj oblíbený recept a AI vám vrátí jeho zdravější verzi: stejné jídlo, chytřejší suroviny, méně kalorií. Bez
           diet a bez vzdání se toho, co máte rádi.
         </p>
+        <p className="mx-auto mt-3 max-w-xl text-sm font-bold">
+          Zkoušíme to s prvními lidmi. Založte si účet, vložte vlastní recept a napište nám, co nesedí.
+        </p>
         <div className="mx-auto mt-6 flex max-w-md flex-col gap-3">
-          <DemoLoginButtons compact />
-          <div className="flex gap-3">
-            <Link href="/auth/sign-up" className="btn-secondary flex-1">
-              Registrace
+          <Link href="/auth/sign-up" className="btn-primary">
+            Založit účet
+          </Link>
+          <DemoLoginButtons />
+          <p className="text-sm">
+            Už účet máte?{" "}
+            <Link href="/auth/sign-in" className="font-bold underline">
+              Přihlaste se
             </Link>
-            <Link href="/auth/sign-in" className="btn-secondary flex-1">
-              Přihlásit se
-            </Link>
-          </div>
+          </p>
         </div>
       </header>
 
@@ -140,7 +145,10 @@ function Landing() {
 
       <footer className="text-muted flex justify-center gap-4 text-sm">
         <Link href="/o-demu" className="underline">
-          O tomto demu
+          O testovací verzi
+        </Link>
+        <Link href="/udaje" className="underline">
+          Zpracování údajů
         </Link>
       </footer>
     </main>

@@ -1,26 +1,41 @@
-import { isEmailAllowed } from "@/lib/allowed-emails";
-import { verifyWebhook } from "@/lib/neon-auth-webhook";
+import { authEmail } from "@/lib/auth-emails";
+import { signupCapReached } from "@/lib/auth-limit";
+import { db } from "@/lib/db";
+import { isDemoEmail } from "@/lib/demo-account";
+import { sendEmail } from "@/lib/email";
+import { verifyWebhook, type NeonAuthWebhookEvent } from "@/lib/neon-auth-webhook";
+import { SIGNUP_CLOSED_MESSAGE, isSignupClosed } from "@/lib/signup";
 
-// Blokující webhook Neon Auth (user.before_create): skutečná kontrola ALLOWED_EMAILS,
-// protože Neon Auth má veřejnou adresu a kontrolu v app/api/auth jde obejít.
+// Blokující webhook Neon Auth. user.before_create = nouzová brzda a denní strop registrací (Neon Auth má
+// veřejnou adresu, kontrolu v app/api/auth jde obejít). send.magic_link = české e-maily k účtu.
 export async function POST(request: Request) {
   const rawBody = await request.text();
-  let event;
+  let event: NeonAuthWebhookEvent;
   try {
     event = await verifyWebhook(rawBody, request.headers);
   } catch (error) {
     console.error("neon-auth-webhook:", error);
     return Response.json({ error: "Neplatný podpis" }, { status: 401 });
   }
+  const email = String(event.user?.email ?? "");
+
+  if (event.event_type === "send.magic_link") {
+    if (isDemoEmail(email)) return Response.json({}); // ukázkový účet nemá schránku
+    const mail = authEmail(String(event.event_data?.link_type ?? ""), String(event.event_data?.link_url ?? ""));
+    if (!mail || !email) return Response.json({ error: "Neznámý typ odkazu" }, { status: 400 });
+    try {
+      await sendEmail(email, mail);
+      return Response.json({});
+    } catch (error) {
+      console.error("neon-auth-webhook: e-mail se neodeslal", error);
+      return Response.json({ error: "E-mail se neodeslal" }, { status: 502 });
+    }
+  }
 
   if (event.event_type !== "user.before_create") return Response.json({});
 
-  if (isEmailAllowed(String(event.user?.email ?? ""), process.env.ALLOWED_EMAILS)) {
-    return Response.json({ allowed: true });
+  if (!isDemoEmail(email) && (isSignupClosed() || (await signupCapReached(db())))) {
+    return Response.json({ allowed: false, error_message: SIGNUP_CLOSED_MESSAGE, error_code: "SIGNUP_CLOSED" });
   }
-  return Response.json({
-    allowed: false,
-    error_message: "Registrace je jen pro pozvané",
-    error_code: "NOT_INVITED",
-  });
+  return Response.json({ allowed: true });
 }

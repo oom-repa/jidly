@@ -1,5 +1,5 @@
 /**
- * Demo účty – část bez tajemství, použitelná i v prohlížeči (tlačítka „Vyzkoušet jako …“, stránka O tomto demu).
+ * Demo účty – část bez tajemství, použitelná i v prohlížeči (tlačítka „Vyzkoušet jako …“, stránka O testovací verzi).
  * Skutečná hesla odvozuje lib/demo-account.ts na serveru.
  */
 export type DemoAccount = {
@@ -22,17 +22,14 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   {
     login: "kuchařka Jana",
     aliases: ["demo", "kucharka", "kuchařka"],
-    email: "kucharka@jidly-demo.cz",
+    email: "ukazka@nutrimation.com",
     name: "Jana (demo)",
     role: "Kuchařka",
     sees: "Odlehčené recepty s ušetřenými kaloriemi, statistiku úspor a nákupní seznam; navíc spíž, návrhy jídel a vaření nahlas.",
   },
 ];
 
-/** Původní demo účet (heslo v env DEMO_PASSWORD, jen v produkci); záloha, kdyby nový nešel založit. */
-export const LEGACY_DEMO_EMAIL = "demo@jidly-demo.cz";
-
-export const DEMO_EMAILS = [...DEMO_ACCOUNTS.map((a) => a.email), LEGACY_DEMO_EMAIL];
+export const DEMO_EMAILS = DEMO_ACCOUNTS.map((a) => a.email);
 
 export function isDemoEmail(email: string | null | undefined): boolean {
   return DEMO_EMAILS.includes(String(email ?? "").trim().toLowerCase());

@@ -1,4 +1,5 @@
 import { boolean, date, integer, jsonb, numeric, pgTable, primaryKey, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import type { HistoryEntry } from "./history";
 import type { Lightening, RecipeSource } from "./types";
 
 // Zrcadlí migrations/*.sql – tabulky se zakládají migracemi, ne Drizzlem.
@@ -30,6 +31,16 @@ export const recipes = pgTable("recipes", {
   createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
 });
 
+/** Oblíbené ukázkové recepty (migrations/006); vlastní recepty mají recipes.is_favorite. */
+export const recipeFavorites = pgTable(
+  "recipe_favorites",
+  {
+    userId: text("user_id").notNull(),
+    recipeId: uuid("recipe_id").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.recipeId] })],
+);
+
 export const recipeIngredients = pgTable("recipe_ingredients", {
   id: uuid("id").primaryKey().defaultRandom(),
   recipeId: uuid("recipe_id").notNull(),
@@ -52,6 +63,8 @@ export const shoppingList = pgTable("shopping_list", {
   userId: text("user_id").notNull(),
   name: text("name").notNull(),
   checked: boolean("checked").notNull().default(false),
+  amount: numeric("amount", { mode: "number" }),
+  unit: text("unit"),
   createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
 });
 
@@ -65,10 +78,28 @@ export const aiUsage = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.day] })],
 );
 
+/** Historie odlehčení (tabulka v migrations/001), limit v lib/history.ts. */
+export const lightenHistory = pgTable("lighten_history", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").notNull(),
+  input: jsonb("input").$type<HistoryEntry["input"]>().notNull(),
+  result: jsonb("result").$type<HistoryEntry["result"]>().notNull(),
+  servings: integer("servings").notNull(),
+  recipeId: uuid("recipe_id"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
+});
+
 /** Uživatel už dostal ukázková data (lib/demo-data.ts). */
 export const demoSeeded = pgTable("demo_seeded", {
   userId: text("user_id").primaryKey(),
   seededAt: timestamp("seeded_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
+});
+
+/** Odkud účet přišel (?od=), migrations/007. */
+export const signupRefs = pgTable("signup_refs", {
+  userId: text("user_id").primaryKey(),
+  ref: text("ref").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
 });
 
 /** Zpětná vazba z appky (migrations/004_feedback.sql). */

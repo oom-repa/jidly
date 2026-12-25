@@ -1,6 +1,7 @@
 // Výchozí ukázková data demo účtů (fiktivní, česky). Čistý modul bez DB, testy v tests/demo-data.test.ts.
 // Žádné testovací zbytky: jen skutečně vypadající recepty, data relativně k dnešku.
 
+import type { HistoryEntry } from "./history.ts";
 import type { Lightening, RecipeSource } from "./types.ts";
 
 export type DemoRecipe = {
@@ -186,8 +187,151 @@ export const DEMO_RECIPES: DemoRecipe[] = [
   },
 ];
 
+export type DemoHistory = HistoryEntry & {
+  daysAgo: number;
+  /** Název receptu z DEMO_RECIPES, který z odlehčení vznikl; null = neuložené. */
+  savedAs: string | null;
+};
+
+/** Uložený odlehčený recept → záznam historie, ze kterého vznikl. */
+function historyOf(r: DemoRecipe & { lightening: Lightening }): DemoHistory {
+  const l = r.lightening;
+  const noNutrition = { protein_g: 0, fat_g: 0, carbs_g: 0 };
+  return {
+    daysAgo: r.daysAgo,
+    savedAs: r.title,
+    input: { kind: l.input_kind ?? "text", original: l.original_text, url: l.source_url ?? null },
+    servings: r.servings,
+    result: {
+      is_recipe: true,
+      original_estimated: l.original_estimated ?? false,
+      original_title: l.original_text.split("\n")[0].replace(/ \(.*\)$/, ""),
+      title: r.title.replace(" (odlehčený)", ""),
+      servings: r.servings,
+      time_min: r.timeMin,
+      original: {
+        ingredients: l.original_ingredients,
+        kcal_per_serving: l.original_kcal_per_serving ?? r.kcal + l.total_kcal_saved_per_serving,
+        nutrition: l.original_nutrition ?? noNutrition,
+      },
+      lightened: {
+        ingredients: r.ingredients.map(([name, amount, unit]) => ({ name, amount, unit })),
+        steps: r.steps.map(([text, timer_seconds]) => ({ text, timer_seconds })),
+        kcal_per_serving: r.kcal,
+        nutrition: l.lightened_nutrition ?? noNutrition,
+      },
+      substitutions: l.substitutions,
+      total_kcal_saved_per_serving: l.total_kcal_saved_per_serving,
+    },
+  };
+}
+
+/** Historie odlehčení: uložené odlehčené recepty a dvě odlehčení, která si uživatel neuložil. */
+export const DEMO_HISTORY: DemoHistory[] = [
+  {
+    daysAgo: 1,
+    savedAs: null,
+    input: { kind: "text", original: "hovězí guláš", url: null },
+    servings: 4,
+    result: {
+      is_recipe: true,
+      original_estimated: true,
+      original_title: "Hovězí guláš",
+      title: "Hovězí guláš zahuštěný zeleninou",
+      servings: 4,
+      time_min: 120,
+      original: {
+        ingredients: [
+          { name: "hovězí kližka", amount: 800, unit: "g" },
+          { name: "cibule", amount: 4, unit: "ks" },
+          { name: "sádlo", amount: 80, unit: "g" },
+          { name: "hladká mouka", amount: 3, unit: "lžíce" },
+          { name: "mletá paprika", amount: 2, unit: "lžíce" },
+        ],
+        kcal_per_serving: 620,
+        nutrition: { protein_g: 44, fat_g: 40, carbs_g: 18 },
+      },
+      lightened: {
+        ingredients: [
+          { name: "hovězí kližka", amount: 700, unit: "g" },
+          { name: "cibule", amount: 5, unit: "ks" },
+          { name: "olej", amount: 2, unit: "lžíce" },
+          { name: "mrkev", amount: 2, unit: "ks" },
+          { name: "mletá paprika", amount: 2, unit: "lžíce" },
+        ],
+        steps: [
+          { text: "Cibuli nakrájejte a na oleji ji restujte 15 minut dozlatova.", timer_seconds: 900 },
+          { text: "Přidejte maso na kostky, papriku a nastrouhanou mrkev a krátce orestujte.", timer_seconds: null },
+          { text: "Podlijte vodou a duste pod pokličkou 90 minut doměkka.", timer_seconds: 5400 },
+          { text: "Část cibule s mrkví rozmixujte a omáčku jimi zahustěte.", timer_seconds: null },
+        ],
+        kcal_per_serving: 430,
+        nutrition: { protein_g: 40, fat_g: 22, carbs_g: 16 },
+      },
+      substitutions: [
+        { original: "80 g sádla", replacement: "2 lžíce oleje", kcal_saved_per_serving: 120, note: "Méně výrazná chuť sádla, základ drží orestovaná cibule." },
+        { original: "3 lžíce hladké mouky", replacement: "rozmixovaná cibule a mrkev", kcal_saved_per_serving: 20, note: "Omáčka je hustá a lehce nasládlá." },
+        { original: "800 g kližky", replacement: "700 g kližky", kcal_saved_per_serving: 50, note: "Porce masa zůstává vydatná." },
+      ],
+      total_kcal_saved_per_serving: 190,
+    },
+  },
+  {
+    daysAgo: 5,
+    savedAs: null,
+    input: { kind: "text", original: "palačinky s marmeládou", url: null },
+    servings: 4,
+    result: {
+      is_recipe: true,
+      original_estimated: true,
+      original_title: "Palačinky s marmeládou",
+      title: "Celozrnné palačinky s ovocem",
+      servings: 4,
+      time_min: 30,
+      original: {
+        ingredients: [
+          { name: "hladká mouka", amount: 250, unit: "g" },
+          { name: "plnotučné mléko", amount: 500, unit: "ml" },
+          { name: "vejce", amount: 2, unit: "ks" },
+          { name: "olej", amount: 60, unit: "ml" },
+          { name: "marmeláda", amount: 200, unit: "g" },
+        ],
+        kcal_per_serving: 590,
+        nutrition: { protein_g: 14, fat_g: 22, carbs_g: 84 },
+      },
+      lightened: {
+        ingredients: [
+          { name: "celozrnná mouka", amount: 220, unit: "g" },
+          { name: "polotučné mléko", amount: 500, unit: "ml" },
+          { name: "vejce", amount: 2, unit: "ks" },
+          { name: "olej", amount: 1, unit: "lžíce" },
+          { name: "jahody", amount: 300, unit: "g" },
+        ],
+        steps: [
+          { text: "Z mouky, mléka a vajec vyšlehejte hladké těsto a nechte ho 10 minut odpočinout.", timer_seconds: 600 },
+          { text: "Na nepřilnavé pánvi vytřené olejem pečte tenké palačinky z obou stran.", timer_seconds: null },
+          { text: "Naplňte je rozmačkanými jahodami.", timer_seconds: null },
+        ],
+        kcal_per_serving: 370,
+        nutrition: { protein_g: 15, fat_g: 10, carbs_g: 55 },
+      },
+      substitutions: [
+        { original: "200 g marmelády", replacement: "300 g jahod", kcal_saved_per_serving: 100, note: "Svěžejší a méně sladké." },
+        { original: "60 ml oleje", replacement: "1 lžíce oleje na vytření pánve", kcal_saved_per_serving: 90, note: "Na nepřilnavé pánvi rozdíl nepoznáte." },
+        { original: "250 g hladké mouky a plnotučné mléko", replacement: "220 g celozrnné mouky a polotučné mléko", kcal_saved_per_serving: 30, note: "Lehce oříšková chuť." },
+      ],
+      total_kcal_saved_per_serving: 220,
+    },
+  },
+  ...DEMO_RECIPES.flatMap((r) => (r.lightening ? [historyOf({ ...r, lightening: r.lightening })] : [])),
+];
+
 export const DEMO_PANTRY = ["brambory", "vejce", "mrkev", "cibule", "kuřecí stehna", "mléko"];
-export const DEMO_SHOPPING = ["ovesné vločky", "jablka", "majoránka"];
+export const DEMO_SHOPPING: [name: string, amount: number | null, unit: string | null][] = [
+  ["ovesné vločky", 500, "g"],
+  ["jablka", 4, "ks"],
+  ["majoránka", null, null],
+];
 
 
 /** Okamžik před `days` dny (a `hours` hodinami) od `now`, jako ISO řetězec pro timestamptz. */

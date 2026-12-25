@@ -4,13 +4,36 @@
 // (náhrada RLS z původní Supabase verze). Volají se z klientských komponent jako server actions.
 
 import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
-import { requireUser } from "@/lib/auth";
+import { headers } from "next/headers";
+import { deleteUserAccount, deleteUserContent } from "@/lib/account";
+import { checkPassword, requireUser } from "@/lib/auth";
+import { AUTH_LIMIT_MESSAGE, takeAuthSlot } from "@/lib/auth-limit";
 import { defaultStaples, normalizeName } from "@/lib/catalog";
 import { db } from "@/lib/db";
 import { isDemoEmail } from "@/lib/demo-account";
 import { resetDemoData } from "@/lib/demo-data";
-import { pantryItems, recipeIngredients, recipes, recipeSteps, shoppingList, userSettings } from "@/lib/schema";
-import type { PantryItem, Recipe, RecipeInput, ShoppingItem } from "@/lib/types";
+import { HISTORY_LIMIT, HistoryEntrySchema, type HistoryDetail, type HistoryEntry, type HistoryItem } from "@/lib/history";
+import {
+  ACCOUNT_LIMITS,
+  FlagSchema,
+  IdListSchema,
+  IdSchema,
+  NameSchema,
+  PasswordSchema,
+  RecipeInputSchema,
+  ShoppingItemsSchema,
+} from "@/lib/input-schemas";
+import { mergeShopping } from "@/lib/shopping";
+import { lightenHistory, pantryItems, recipeFavorites, recipeIngredients, recipes, recipeSteps, shoppingList, userSettings } from "@/lib/schema";
+import type { Ingredient, PantryItem, Recipe, RecipeInput, ShoppingItem } from "@/lib/types";
+
+type OwnedTable = typeof recipes | typeof pantryItems | typeof shoppingList;
+
+/** Strop počtu položek na účet, ať jeden účet nezaplní databázi. */
+async function requireRoom(table: OwnedTable, userId: string, adding: number, max: number) {
+  const [row] = await db().select({ n: sql<number>`count(*)::int` }).from(table).where(eq(table.userId, userId));
+  if (row.n + adding > max) throw new Error("Účet je plný");
+}
 
 // ---------- Spíž ----------
 
@@ -23,17 +46,23 @@ export async function listPantry(): Promise<PantryItem[]> {
 /** Přidá surovinu do spíže; existující jen přepne mezi běžnou a základní. */
 export async function addPantryItem(name: string, isStaple = false): Promise<void> {
   const user = await requireUser();
-  const norm = normalizeName(name);
+  const norm = normalizeName(NameSchema.parse(name));
+  FlagSchema.parse(isStaple);
   const [existing] = await db()
     .select()
     .from(pantryItems)
     .where(and(eq(pantryItems.userId, user.id), eq(sql`lower(${pantryItems.name})`, norm)));
-  if (existing) await db().update(pantryItems).set({ isStaple }).where(eq(pantryItems.id, existing.id));
-  else await db().insert(pantryItems).values({ userId: user.id, name: norm, isStaple });
+  if (existing) {
+    await db().update(pantryItems).set({ isStaple }).where(and(eq(pantryItems.id, existing.id), eq(pantryItems.userId, user.id)));
+  } else {
+    await requireRoom(pantryItems, user.id, 1, ACCOUNT_LIMITS.pantry);
+    await db().insert(pantryItems).values({ userId: user.id, name: norm, isStaple });
+  }
 }
 
 export async function removePantryItem(id: string): Promise<void> {
   const user = await requireUser();
+  IdSchema.parse(id);
   await db().delete(pantryItems).where(and(eq(pantryItems.id, id), eq(pantryItems.userId, user.id)));
 }
 
@@ -57,14 +86,16 @@ export async function ensureDefaultStaples(): Promise<void> {
 /** Vlastní recepty + ukázkové (user_id NULL). */
 const visibleTo = (userId: string) => or(eq(recipes.userId, userId), isNull(recipes.userId));
 
-async function loadRecipes(where: ReturnType<typeof and>): Promise<Recipe[]> {
+async function loadRecipes(userId: string, where: ReturnType<typeof and>): Promise<Recipe[]> {
   const rows = await db().select().from(recipes).where(where).orderBy(desc(recipes.createdAt));
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id);
-  const [ingredients, steps] = await Promise.all([
+  const [ingredients, steps, favorites] = await Promise.all([
     db().select().from(recipeIngredients).where(inArray(recipeIngredients.recipeId, ids)).orderBy(asc(recipeIngredients.position)),
     db().select().from(recipeSteps).where(inArray(recipeSteps.recipeId, ids)).orderBy(asc(recipeSteps.position)),
+    db().select().from(recipeFavorites).where(and(eq(recipeFavorites.userId, userId), inArray(recipeFavorites.recipeId, ids))),
   ]);
+  const favoriteIds = new Set(favorites.map((f) => f.recipeId));
   return rows.map((r) => ({
     id: r.id,
     user_id: r.userId,
@@ -74,7 +105,7 @@ async function loadRecipes(where: ReturnType<typeof and>): Promise<Recipe[]> {
     time_min: r.timeMin,
     kcal_estimate: r.kcalEstimate,
     source: r.source,
-    is_favorite: r.isFavorite,
+    is_favorite: r.userId === null ? favoriteIds.has(r.id) : r.isFavorite,
     lightening: r.lightening,
     created_at: r.createdAt,
     ingredients: ingredients
@@ -86,17 +117,20 @@ async function loadRecipes(where: ReturnType<typeof and>): Promise<Recipe[]> {
 
 export async function listRecipes(): Promise<Recipe[]> {
   const user = await requireUser();
-  return loadRecipes(visibleTo(user.id));
+  return loadRecipes(user.id, visibleTo(user.id));
 }
 
 export async function getRecipe(id: string): Promise<Recipe | null> {
   const user = await requireUser();
-  const [recipe] = await loadRecipes(and(eq(recipes.id, id), visibleTo(user.id)));
+  if (!IdSchema.safeParse(id).success) return null; // překlep v adrese = recept neexistuje
+  const [recipe] = await loadRecipes(user.id, and(eq(recipes.id, id), visibleTo(user.id)));
   return recipe ?? null;
 }
 
-export async function saveRecipe(input: RecipeInput): Promise<Recipe> {
+export async function saveRecipe(recipe: RecipeInput): Promise<Recipe> {
   const user = await requireUser();
+  const input = RecipeInputSchema.parse(recipe);
+  await requireRoom(recipes, user.id, 1, ACCOUNT_LIMITS.recipes);
   const id = await db().transaction(async (tx) => {
     const [row] = await tx
       .insert(recipes)
@@ -127,14 +161,86 @@ export async function saveRecipe(input: RecipeInput): Promise<Recipe> {
   return (await getRecipe(id))!;
 }
 
+/** Vlastní recept má příznak přímo u sebe, oblíbená ukázka (user_id NULL) se pamatuje zvlášť pro uživatele. */
 export async function setFavorite(id: string, value: boolean): Promise<void> {
   const user = await requireUser();
-  await db().update(recipes).set({ isFavorite: value }).where(and(eq(recipes.id, id), eq(recipes.userId, user.id)));
+  IdSchema.parse(id);
+  FlagSchema.parse(value);
+  const [recipe] = await db().select({ userId: recipes.userId }).from(recipes).where(and(eq(recipes.id, id), visibleTo(user.id)));
+  if (!recipe) return;
+  if (recipe.userId !== null) {
+    await db().update(recipes).set({ isFavorite: value }).where(and(eq(recipes.id, id), eq(recipes.userId, user.id)));
+  } else if (value) {
+    await db().insert(recipeFavorites).values({ userId: user.id, recipeId: id }).onConflictDoNothing();
+  } else {
+    await db().delete(recipeFavorites).where(and(eq(recipeFavorites.userId, user.id), eq(recipeFavorites.recipeId, id)));
+  }
 }
 
 export async function deleteRecipe(id: string): Promise<void> {
   const user = await requireUser();
+  IdSchema.parse(id);
   await db().delete(recipes).where(and(eq(recipes.id, id), eq(recipes.userId, user.id)));
+}
+
+// ---------- Historie odlehčení ----------
+
+/** Zapíše odlehčení do historie a smaže záznamy nad limit. Vrátí id záznamu. */
+export async function addLightenHistory(entry: HistoryEntry): Promise<string> {
+  const user = await requireUser();
+  const values = HistoryEntrySchema.parse(entry);
+  return db().transaction(async (tx) => {
+    const [row] = await tx.insert(lightenHistory).values({ userId: user.id, ...values }).returning({ id: lightenHistory.id });
+    const old = tx
+      .select({ id: lightenHistory.id })
+      .from(lightenHistory)
+      .where(eq(lightenHistory.userId, user.id))
+      .orderBy(desc(lightenHistory.createdAt))
+      .offset(HISTORY_LIMIT);
+    await tx.delete(lightenHistory).where(and(eq(lightenHistory.userId, user.id), inArray(lightenHistory.id, old)));
+    return row.id;
+  });
+}
+
+export async function listLightenHistory(): Promise<HistoryItem[]> {
+  const user = await requireUser();
+  return db()
+    .select({
+      id: lightenHistory.id,
+      title: sql<string>`${lightenHistory.result}->>'title'`,
+      kcal_saved: sql<number>`(${lightenHistory.result}->>'total_kcal_saved_per_serving')::float8`,
+      recipe_id: lightenHistory.recipeId,
+      created_at: lightenHistory.createdAt,
+    })
+    .from(lightenHistory)
+    .where(eq(lightenHistory.userId, user.id))
+    .orderBy(desc(lightenHistory.createdAt))
+    .limit(HISTORY_LIMIT);
+}
+
+export async function getLightenHistory(id: string): Promise<HistoryDetail | null> {
+  const user = await requireUser();
+  if (!IdSchema.safeParse(id).success) return null;
+  const [row] = await db().select().from(lightenHistory).where(and(eq(lightenHistory.id, id), eq(lightenHistory.userId, user.id)));
+  return row ? { id: row.id, input: row.input, result: row.result, servings: row.servings, recipe_id: row.recipeId } : null;
+}
+
+/** Poznamená, že z odlehčení vznikl recept v Mých receptech (počet porcí převezme z něj). */
+export async function linkLightenHistory(id: string, recipeId: string): Promise<void> {
+  const user = await requireUser();
+  IdListSchema.parse([id, recipeId]);
+  const [recipe] = await db().select({ servings: recipes.servings }).from(recipes).where(and(eq(recipes.id, recipeId), eq(recipes.userId, user.id)));
+  if (!recipe) return;
+  await db()
+    .update(lightenHistory)
+    .set({ recipeId, servings: recipe.servings })
+    .where(and(eq(lightenHistory.id, id), eq(lightenHistory.userId, user.id)));
+}
+
+export async function removeLightenHistory(id: string): Promise<void> {
+  const user = await requireUser();
+  IdSchema.parse(id);
+  await db().delete(lightenHistory).where(and(eq(lightenHistory.id, id), eq(lightenHistory.userId, user.id)));
 }
 
 // ---------- Nákupní seznam ----------
@@ -142,39 +248,46 @@ export async function deleteRecipe(id: string): Promise<void> {
 export async function listShopping(): Promise<ShoppingItem[]> {
   const user = await requireUser();
   const rows = await db().select().from(shoppingList).where(eq(shoppingList.userId, user.id)).orderBy(asc(shoppingList.createdAt));
-  return rows.map((r) => ({ id: r.id, name: r.name, checked: r.checked, created_at: r.createdAt }));
+  return rows.map((r) => ({ id: r.id, name: r.name, amount: r.amount, unit: r.unit, checked: r.checked, created_at: r.createdAt }));
 }
 
-/** Přidá položky; ty, které už v seznamu jsou, jen znovu odškrtne. */
-export async function addShoppingItems(names: string[]): Promise<void> {
+/** Přidá suroviny do nákupu; stejnou surovinu se stejnou jednotkou sečte (lib/shopping.ts). */
+export async function addShoppingItems(items: Ingredient[]): Promise<void> {
   const user = await requireUser();
-  const current = await listShopping();
-  const byName = new Map(current.map((s) => [normalizeName(s.name), s]));
-  const fresh = [...new Set(names.map(normalizeName).filter(Boolean))];
-  const toInsert = fresh.filter((n) => !byName.has(n));
-  const toUncheck = fresh.map((n) => byName.get(n)).filter((s) => s?.checked).map((s) => s!.id);
-  if (toInsert.length) await db().insert(shoppingList).values(toInsert.map((name) => ({ userId: user.id, name })));
-  if (toUncheck.length) {
-    await db()
-      .update(shoppingList)
-      .set({ checked: false })
-      .where(and(eq(shoppingList.userId, user.id), inArray(shoppingList.id, toUncheck)));
-  }
+  const added = ShoppingItemsSchema.parse(items).map((i) => ({ ...i, name: normalizeName(i.name) }));
+  const { insert, update } = mergeShopping(await listShopping(), added);
+  if (!insert.length && !update.length) return;
+  if (insert.length) await requireRoom(shoppingList, user.id, insert.length, ACCOUNT_LIMITS.shopping);
+  await db().transaction(async (tx) => {
+    if (insert.length) await tx.insert(shoppingList).values(insert.map(({ name, amount, unit }) => ({ userId: user.id, name, amount, unit })));
+    for (const { id, amount, unit, checked } of update) {
+      await tx.update(shoppingList).set({ amount, unit, checked }).where(and(eq(shoppingList.id, id), eq(shoppingList.userId, user.id)));
+    }
+  });
 }
 
 export async function setShoppingChecked(id: string, checked: boolean): Promise<void> {
   const user = await requireUser();
+  IdSchema.parse(id);
+  FlagSchema.parse(checked);
   await db().update(shoppingList).set({ checked }).where(and(eq(shoppingList.id, id), eq(shoppingList.userId, user.id)));
 }
 
 export async function removeShoppingItem(id: string): Promise<void> {
   const user = await requireUser();
+  IdSchema.parse(id);
   await db().delete(shoppingList).where(and(eq(shoppingList.id, id), eq(shoppingList.userId, user.id)));
 }
 
 export async function clearCheckedShopping(): Promise<void> {
   const user = await requireUser();
   await db().delete(shoppingList).where(and(eq(shoppingList.userId, user.id), eq(shoppingList.checked, true)));
+}
+
+/** „Smazat vše“: vyprázdní celý nákupní seznam. */
+export async function clearShopping(): Promise<void> {
+  const user = await requireUser();
+  await db().delete(shoppingList).where(eq(shoppingList.userId, user.id));
 }
 
 // ---------- Smyčka zásob ----------
@@ -188,23 +301,25 @@ export async function moveCheckedToPantry(): Promise<number> {
     .where(and(eq(shoppingList.userId, user.id), eq(shoppingList.checked, true)));
   if (!checked.length) return 0;
   const names = [...new Set(checked.map((s) => normalizeName(s.name)).filter(Boolean))];
+  await requireRoom(pantryItems, user.id, names.length, ACCOUNT_LIMITS.pantry);
   await db().transaction(async (tx) => {
     // Unikátní index (user_id, lower(name)): co už ve spíži je, se jen přeskočí.
     if (names.length) await tx.insert(pantryItems).values(names.map((name) => ({ userId: user.id, name }))).onConflictDoNothing();
     await tx.delete(shoppingList).where(and(eq(shoppingList.userId, user.id), eq(shoppingList.checked, true)));
   });
-  return checked.length;
+  return names.length;
 }
 
 /** Po dovaření: odebere ze spíže, co došlo; volitelně to rovnou dá na nákupní seznam. */
 export async function consumePantryItems(ids: string[], addToShopping: boolean): Promise<void> {
   const user = await requireUser();
+  IdListSchema.parse(ids);
   if (!ids.length) return;
   const removed = await db()
     .delete(pantryItems)
     .where(and(eq(pantryItems.userId, user.id), inArray(pantryItems.id, ids)))
     .returning({ name: pantryItems.name });
-  if (addToShopping && removed.length) await addShoppingItems(removed.map((r) => r.name));
+  if (addToShopping && removed.length) await addShoppingItems(removed.map((r) => ({ name: r.name, amount: null, unit: null })));
 }
 
 // ---------- Demo ----------
@@ -214,4 +329,25 @@ export async function regenerateDemoData(): Promise<void> {
   const user = await requireUser();
   if (!isDemoEmail(user.email)) throw new Error("Přegenerovat jde jen demo účet");
   await resetDemoData(user.id);
+}
+
+// ---------- Účet ----------
+
+/** „Smazat moje data“: účet zůstane, začne prázdný. */
+export async function deleteMyData(): Promise<void> {
+  const user = await requireUser();
+  if (isDemoEmail(user.email)) throw new Error("Ukázkový účet smazat nejde");
+  await deleteUserContent(user.id);
+}
+
+/** Smaže účet i všechna data po ověření hesla. Vrací hlášku, když se nesmazal, jinak null. */
+export async function deleteMyAccount(password: string): Promise<string | null> {
+  const user = await requireUser();
+  if (isDemoEmail(user.email)) throw new Error("Ukázkový účet smazat nejde");
+  if (!PasswordSchema.safeParse(password).success) return "Zadejte heslo.";
+  const requestHeaders = await headers();
+  if (!(await takeAuthSlot(db(), requestHeaders, "sign-in"))) return AUTH_LIMIT_MESSAGE;
+  if (!(await checkPassword(user.email, password, requestHeaders.get("origin") ?? ""))) return "Heslo nesedí.";
+  await deleteUserAccount(user.id);
+  return null;
 }

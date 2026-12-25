@@ -10,7 +10,7 @@ test("hodnocení receptu projde validací a má čitelné issue", () => {
     rating: -1,
     reason: "too_complex",
   });
-  const record = { ...input, user_email: "demo@jidly-demo.cz", pantry_count: 7 };
+  const record = { ...input, user_email: "ukazka@nutrimation.com", pantry_count: 7 };
   assert.equal(issueTitle(record), "[Hodnocení] 👎 Navržený recept: Rizoto s houbami");
   const body = issueBody(record);
   assert.match(body, /Moc složité/);

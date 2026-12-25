@@ -23,9 +23,9 @@ test("tvary slov a diakritika nevadí, každá položka jen jednou", () => {
 
 test("nákupní seznam jako text obsahuje jen nekoupené", () => {
   const text = shoppingListText([
-    { name: "jablka", checked: false },
-    { name: "máslo", checked: true },
-    { name: "majoránka", checked: false },
+    { name: "jablka", amount: 1.5, unit: "kg", checked: false },
+    { name: "máslo", amount: 250, unit: "g", checked: true },
+    { name: "majoránka", amount: null, unit: null, checked: false },
   ]);
-  assert.equal(text, "Nákupní seznam\n- jablka\n- majoránka");
+  assert.equal(text, "Nákupní seznam\n- 1,5 kg jablka\n- majoránka");
 });

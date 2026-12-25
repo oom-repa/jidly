@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRepo } from "@/lib/repo/provider";
 
-/** Tlačítko „Přegenerovat demo data“ (stránka O tomto demu, jen pro demo účet). */
+/** Tlačítko „Přegenerovat demo data“ (stránka O testovací verzi, jen pro demo účet). */
 export function RegenerateDemoButton() {
   const { repo } = useRepo();
   const [state, setState] = useState<"idle" | "pending" | "done" | "error">("idle");

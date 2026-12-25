@@ -7,7 +7,7 @@ import { KIND_LABELS, REASON_LABELS, type FeedbackInput } from "@/lib/feedback";
 import { installErrorCapture, rememberRef, sendFeedback } from "@/lib/feedback-client";
 
 type PanelKind = Exclude<FeedbackInput["kind"], "rating">;
-const AUTHOR_KEY = "jidly:feedback-author";
+const AUTHOR_KEY = "nutrimation:feedback-author";
 
 /** Tlačítko „Zpětná vazba“ na každé stránce (i pro nepřihlášené) a panel s formulářem. */
 export function FeedbackButton() {

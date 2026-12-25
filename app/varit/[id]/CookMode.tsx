@@ -20,12 +20,18 @@ import { useCountdown } from "@/hooks/useTimer";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { askedThisVisit, markAsked } from "@/lib/feedback-client";
 import { formatDuration, formatIngredient, humanDuration } from "@/lib/format";
+import { scaleIngredients } from "@/lib/servings";
 import { ingredientsForStep } from "@/lib/step-ingredients";
 import { detectTimerSeconds } from "@/lib/timer-detect";
 
-export function CookMode({ id }: { id: string }) {
+export function CookMode({ id, servings }: { id: string; servings: number | null }) {
   const router = useRouter();
-  const { data: recipe, loading } = useLoad((r) => r.getRecipe(id), [id]);
+  const { data: stored, loading } = useLoad((r) => r.getRecipe(id), [id]);
+  // Suroviny na počet porcí zvolený v detailu receptu.
+  const recipe = useMemo(
+    () => stored && servings ? { ...stored, ingredients: scaleIngredients(stored.ingredients, stored.servings, servings) } : stored,
+    [stored, servings],
+  );
   const [started, setStarted] = useState(false);
   const [index, setIndex] = useState(0); // 0 = přehled ingrediencí, 1..n kroky, n+1 hotovo
   const [showIngredients, setShowIngredients] = useState(false);

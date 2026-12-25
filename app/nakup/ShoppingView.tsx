@@ -2,10 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import { Empty } from "@/components/Empty";
-import { IconCheck, IconPlus, IconX } from "@/components/Icons";
+import { IconCheck, IconPlus, IconTrash, IconX } from "@/components/Icons";
 import { PageHeader } from "@/components/PageHeader";
 import { useToast } from "@/components/Toast";
 import { useLoad } from "@/hooks/useLoad";
+import { formatAmount } from "@/lib/format";
 import { shoppingListText } from "@/lib/pantry-loop";
 
 export function ShoppingView() {
@@ -19,8 +20,23 @@ export function ShoppingView() {
   async function add(e: FormEvent) {
     e.preventDefault();
     if (!v.trim()) return;
-    await repo.addShoppingItems([v]);
-    setV("");
+    try {
+      await repo.addShoppingItems([{ name: v, amount: null, unit: null }]);
+      setV("");
+    } catch {
+      toast("Přidání se nepovedlo. Položka je moc dlouhá, nebo je seznam plný.", "error");
+    }
+    await reload();
+  }
+
+  async function clearAll() {
+    if (!confirm("Smazat celý nákupní seznam? Nejde to vrátit.")) return;
+    try {
+      await repo.clearShopping();
+      toast("Nákupní seznam je prázdný");
+    } catch {
+      toast("Smazání se nepovedlo", "error");
+    }
     await reload();
   }
 
@@ -56,6 +72,7 @@ export function ShoppingView() {
           placeholder="Přidat položku…"
           value={v}
           onChange={(e) => setV(e.target.value)}
+          maxLength={200}
           aria-label="Nová položka"
         />
         <button className="btn-primary px-4" aria-label="Přidat" disabled={!v.trim()}>
@@ -93,6 +110,14 @@ export function ShoppingView() {
         </div>
       )}
 
+      {list.length > 0 && (
+        <div className="mb-2 flex justify-end">
+          <button type="button" className="btn-ghost btn-sm text-danger" onClick={clearAll} data-testid="clear-shopping">
+            <IconTrash width={18} height={18} /> Smazat vše
+          </button>
+        </div>
+      )}
+
       {loading ? (
         <p className="text-muted animate-pulse p-4 text-center">Načítám…</p>
       ) : list.length === 0 ? (
@@ -119,6 +144,11 @@ export function ShoppingView() {
                 {it.checked && <IconCheck width={16} height={16} strokeWidth={3} />}
               </button>
               <span className={`flex-1 font-semibold ${it.checked ? "text-muted line-through" : ""}`}>{it.name}</span>
+              {formatAmount(it) && (
+                <span className={`text-sm font-bold whitespace-nowrap ${it.checked ? "text-muted line-through" : "text-muted"}`} data-testid="shopping-amount">
+                  {formatAmount(it)}
+                </span>
+              )}
               <button
                 type="button"
                 aria-label={`Odebrat ${it.name}`}

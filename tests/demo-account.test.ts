@@ -32,6 +32,6 @@ test("každý demo účet má vlastní e-mail a popis", () => {
     assert.ok(a.sees.length > 10);
     assert.ok(isDemoEmail(a.email));
   }
-  assert.ok(isDemoEmail("demo@jidly-demo.cz"));
+  assert.ok(isDemoEmail("ukazka@nutrimation.com"));
   assert.ok(!isDemoEmail("jan@firma.cz"));
 });

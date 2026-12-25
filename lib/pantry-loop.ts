@@ -1,5 +1,8 @@
 // Smyčka zásob: co z receptu je ve spíži (po dovaření „co došlo?“) a nákupní seznam jako text.
-// Čisté funkce bez závislostí, testy v tests/pantry-loop.test.ts.
+// Čisté funkce, testy v tests/pantry-loop.test.ts.
+
+import { formatIngredient } from "./format.ts";
+import type { Ingredient } from "./types.ts";
 
 type PantryLike = { id: string; name: string; is_staple: boolean };
 
@@ -34,7 +37,7 @@ export function pantryItemsUsedBy<T extends PantryLike>(ingredientNames: string[
 }
 
 /** Nákupní seznam jako prostý text ke zkopírování (nekoupené položky). */
-export function shoppingListText(items: { name: string; checked: boolean }[]): string {
+export function shoppingListText(items: (Ingredient & { checked: boolean })[]): string {
   const open = items.filter((i) => !i.checked);
-  return ["Nákupní seznam", ...open.map((i) => `- ${i.name}`)].join("\n");
+  return ["Nákupní seznam", ...open.map((i) => `- ${formatIngredient(i)}`)].join("\n");
 }

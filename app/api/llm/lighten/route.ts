@@ -1,7 +1,7 @@
 import type { ContentBlockParam } from "@anthropic-ai/sdk/resources/messages";
-import { AiLimitError, releaseAiCall, reserveAiCall } from "@/lib/ai-limit";
-import { currentUser } from "@/lib/auth";
+import { releaseAiCall } from "@/lib/ai-limit";
 import { streamStructured } from "@/lib/llm/anthropic";
+import { requireAiUser, takeAiCall } from "@/lib/llm/guard";
 import { LIGHTEN_SYSTEM, lightenUserPrompt } from "@/lib/llm/prompts";
 import { LightenRequestSchema, LightenResponseSchema } from "@/lib/llm/schemas";
 import { fetchRecipePage, RecipePageError } from "@/lib/recipe-page";
@@ -13,11 +13,11 @@ export const maxDuration = 300;
  * Výstup: původní vs. odlehčená verze, náhrady, úspora kcal a živiny (streamovaný JSON).
  */
 export async function POST(request: Request) {
-  const user = await currentUser();
-  if (!user) return Response.json({ error: "Nepřihlášený uživatel" }, { status: 401 });
+  const user = await requireAiUser();
+  if (user instanceof Response) return user;
   const parsed = LightenRequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success)
-    return Response.json({ error: "Vložte recept (aspoň pár řádků), odkaz, nebo fotku do 3 MB." }, { status: 400 });
+    return Response.json({ error: "Vložte recept, název jídla, odkaz, nebo fotku do 3 MB." }, { status: 400 });
   const req = parsed.data;
 
   let pageText: string | undefined;
@@ -30,12 +30,8 @@ export async function POST(request: Request) {
     }
   }
 
-  try {
-    await reserveAiCall(user.id);
-  } catch (error) {
-    if (error instanceof AiLimitError) return Response.json({ error: error.message }, { status: 429 });
-    throw error;
-  }
+  const limited = await takeAiCall(user.id);
+  if (limited) return limited;
 
   const text = lightenUserPrompt({ ...req, page_text: pageText });
   const content: string | ContentBlockParam[] = req.image

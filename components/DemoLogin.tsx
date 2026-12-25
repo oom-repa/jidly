@@ -4,8 +4,8 @@ import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD_INPUT } from "@/lib/demo-account-public";
 
-/** Tlačítka „Vyzkoušet jako …“: jedno kliknutí přihlásí do demo účtu dané role (bez psaní hesla). */
-export function DemoLoginButtons({ compact = false }: { compact?: boolean }) {
+/** „Jen se podívat“: jedno kliknutí přihlásí do sdíleného ukázkového účtu (bez psaní hesla). */
+export function DemoLoginButtons() {
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState("");
 
@@ -17,7 +17,7 @@ export function DemoLoginButtons({ compact = false }: { compact?: boolean }) {
       if (error) throw error;
       window.location.replace("/odlehci");
     } catch {
-      setError("Demo se teď nepodařilo otevřít, zkuste to prosím znovu.");
+      setError("Ukázku se teď nepodařilo otevřít, zkuste to prosím znovu.");
       setPending(null);
     }
   }
@@ -28,13 +28,12 @@ export function DemoLoginButtons({ compact = false }: { compact?: boolean }) {
         <div key={a.login} className="flex flex-col gap-1">
           <button
             type="button"
-            className={compact ? "btn-primary" : "btn-primary w-full"}
+            className="btn-secondary w-full"
             disabled={pending !== null}
             onClick={() => signIn(a.login)}
           >
-            {pending === a.login ? "Otevírám demo…" : `Vyzkoušet jako ${a.login}`}
+            {pending === a.login ? "Otevírám ukázku…" : "Jen se podívat (ukázkový účet)"}
           </button>
-          {!compact && <p className="text-muted text-center text-xs">{a.sees}</p>}
         </div>
       ))}
       {error && (
