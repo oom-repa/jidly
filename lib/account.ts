@@ -1,6 +1,5 @@
 import { sql } from "drizzle-orm";
 import { db } from "./db";
-import { DEMO_EMAILS } from "./demo-account";
 
 // Účet v neon_auth a mazání dat uživatele. Kontrola, kdo smí co, je ve volajícím (app/actions.ts).
 
@@ -15,12 +14,6 @@ export async function findUser(id: string): Promise<AppUser | null> {
     sql`SELECT id::text AS id, email, name, "emailVerified" FROM neon_auth."user" WHERE id::text = ${id}`,
   );
   return rows[0] ?? null;
-}
-
-/** Demo účet nemá schránku, e-mail mu proto potvrdí server. */
-export async function verifyDemoEmail(email: string) {
-  if (!DEMO_EMAILS.includes(email)) return;
-  await db().execute(sql`UPDATE neon_auth."user" SET "emailVerified" = true WHERE email = ${email} AND NOT "emailVerified"`);
 }
 
 type Tx = Parameters<Parameters<ReturnType<typeof db>["transaction"]>[0]>[0];

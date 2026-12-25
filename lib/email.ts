@@ -9,7 +9,7 @@ export async function sendEmail(to: string, mail: Email, from = ACCOUNT_FROM) {
   if (!account || !token) throw new Error("Chybí CLOUDFLARE_ACCOUNT_ID nebo CLOUDFLARE_EMAIL_TOKEN");
   const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/email/sending/send`, {
     method: "POST",
-    signal: AbortSignal.timeout(4_000), // webhook má na odpověď pět sekund
+    signal: AbortSignal.timeout(5_000), // webhook má na odpověď deset sekund
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from, to, ...mail }),
   });

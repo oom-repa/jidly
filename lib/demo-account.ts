@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
  * Demo účty: na přihlašovací stránce tlačítko „Vyzkoušet jako …“, ručně jméno účtu (nebo `demo`) a heslo `demo`.
  * Neon Auth chce e-mail a heslo aspoň 8 znaků, proto server (app/api/auth/[...path]) demo jméno přeloží
  * na e-mail a skutečné heslo. To se odvozuje z DATABASE_URL (stejně jako tajemství cookies), takže
- * nepotřebuje další env a je stejné v produkci i na preview. Účet se při prvním přihlášení založí sám.
+ * nepotřebuje další env a je stejné v produkci i na preview. Účet zakládá scripts/demo-account.mjs při nasazení.
  */
 export * from "./demo-account-public.ts";
 import { DEMO_PASSWORD_INPUT, findDemoAccount, type DemoAccount } from "./demo-account-public.ts";
