@@ -77,3 +77,9 @@ CREATE TABLE lighten_history (
 
 CREATE INDEX lighten_history_user_idx ON lighten_history (user_id, created_at DESC);
 CREATE INDEX lighten_history_recipe_idx ON lighten_history (recipe_id);
+
+-- Už odeslané e-maily k účtu podle event_id webhooku Neon Auth (lib/webhook-once.ts); starší než den maže další odeslání.
+CREATE TABLE sent_webhooks (
+  event_id text PRIMARY KEY,
+  created_at timestamptz NOT NULL DEFAULT now()
+);

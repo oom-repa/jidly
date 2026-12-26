@@ -6,7 +6,7 @@ Adresa: **https://nutrimation.com**. Appka je v testovacím provozu.
 
 **Stack:** Next.js 16 (App Router) + TypeScript + Tailwind, Neon Postgres + Drizzle, Neon Auth (e-mail + heslo), Anthropic API (Claude, strukturovaný výstup, streamovaný; u fotky obrázek ve zprávě), Web Speech API + Wake Lock v prohlížeči. Hosting Vercel (`fra1`), `Dockerfile` jako záložní cesta.
 
-Vyzkoušení bez registrace: na úvodní stránce tlačítko „Jen se podívat (ukázkový účet)“, ručně jméno `kuchařka Jana` nebo `demo` a heslo `demo`. Server jméno přeloží na účet `ukazka@nutrimation.com` a skutečné heslo odvodí z `DATABASE_URL` (`lib/demo-account.ts`); účet se při prvním přihlášení založí sám. Je společný pro všechny, proto má nahoře upozornění, heslo mu změnit nejde a při prvním otevření po třetí hodině ranní se vrátí do výchozího stavu. Ručně to jde tlačítkem „Přegenerovat demo data“ na stránce „O testovací verzi“.
+Vyzkoušení bez registrace: na úvodní stránce tlačítko „Jen se podívat (ukázkový účet)“, ručně jméno `kuchařka Jana` nebo `demo` a heslo `demo`. Server jméno přeloží na účet `ukazka@nutrimation.com` a skutečné heslo odvodí z `DATABASE_URL` (`lib/demo-account.ts`); účet zakládá nasazení (`scripts/demo-account.mjs`), zvenku ho zaregistrovat nejde. Je společný pro všechny, proto má nahoře upozornění, heslo mu změnit nejde a při prvním otevření po třetí hodině ranní se vrátí do výchozího stavu. Ručně to jde tlačítkem „Přegenerovat demo data“ na stránce „O testovací verzi“.
 
 Každý nový uživatel dostane po přihlášení jednou ukázková data (5 receptů, z toho 2 odlehčené, historie odlehčení, spíž, nákupní seznam; obsah `lib/demo-seed.ts`, zakládání `lib/demo-data.ts`, značka v tabulce `demo_seeded`).
 
@@ -97,7 +97,7 @@ Appka se teprve zkouší. Může být chvíli nedostupná a data můžeme kdykol
 - `lib/llm/` – prompty, zod schémata, streamování (`anthropic.ts` na serveru, `client.ts` v prohlížeči), `normalize.ts`
 - `lib/recipe-page.ts` – načtení receptu z odkazu (kontrola adresy, schema.org JSON-LD, jinak text stránky); `lib/image-resize.ts` – zmenšení fotky v prohlížeči; `lib/impact.ts` – úspora v procentech, orientační kg za rok, souhrn úspor
 - `hooks/` – hlas (`useSpeech`), časovač, Wake Lock
-- `migrations/NNN_*.sql` + `scripts/migrate.mjs` – migrace (na Vercelu při produkčním buildu); `seed.sql` – 5 ukázkových receptů
+- `migrations/NNN_*.sql` + `scripts/migrate.mjs` – schéma databáze (na Vercelu při produkčním buildu; do ostrého provozu se mění přímo v `001_init.sql`, viz `CLAUDE.md`); `seed.sql` – 5 ukázkových receptů
 - `data/ingredients.json` – 186 běžných surovin pro našeptávač, z toho 10 základních potravin
 - `tests/*.test.ts` – `node --test`, databázi nepoužívají; `tests/db/` – dva uživatelé nad skutečným Postgresem, nikdo se nedostane k cizím datům
 
@@ -116,11 +116,13 @@ TEST_DATABASE_URL=postgresql://postgres@localhost:5432/test npm run test:db   # 
 
 Projekt napojený na repo, framework **Next.js** (výslovně), region `fra1`, build command `npm run vercel-build`, Node 22, `DATABASE_URL` a `NEON_AUTH_BASE_URL` jako *sensitive*, `ANTHROPIC_API_KEY` jako sdílená proměnná týmu. V Neonu přidat produkční adresu do *Auth → trusted domains*. Postup: `PLAYBOOK.md` v `oom-repa/factory`.
 
+**Adresy:** appka běží jen na `https://nutrimation.com`. `www` a domény `nutrimation.cz`, `.cloud`, `.info`, `.online` a `.store` tam přesměrují pravidla v Cloudflare (*Rules → Redirect Rules*), `jidly.vercel.app` přesměruje `next.config.ts`.
+
 **Náhledy:** mají mít vlastní větev databáze s vlastním přihlášením. V prostředí Preview proto patří jiné `DATABASE_URL` a `NEON_AUTH_BASE_URL` než v produkci a `PREVIEW_DATABASE=1`, které na náhledech zapne migrace. Adresy `*.vercel.app` jsou povolené jen v Neon Auth náhledové větve.
 
 **Registrace a limity:** registrace je otevřená, účet se potvrzuje odkazem z e-mailu. `SIGNUP_CLOSED=1` ji okamžitě zavře (stávající účty fungují dál), `SIGNUP_DAILY_LIMIT` (výchozí 200) je denní strop. Obojí hlídá webhook Neon Auth `user.before_create` v `app/api/neon-auth-webhook/route.ts`; kontrola v `app/api/auth` jde obejít přímým voláním Neon Auth, dává jen hezčí hlášku a limity pokusů z jedné adresy (`lib/auth-limit.ts`). AI funguje jen s potvrzeným e-mailem a hlídá ji denní strop `AI_DAILY_LIMIT_PER_USER` (výchozí 15) a `AI_DAILY_LIMIT_TOTAL` (výchozí 300 za všechny) v tabulce `ai_usage` (`lib/ai-limit.ts`, den podle Europe/Prague); vyčerpání celkového stropu založí issue mezi zpětnou vazbou.
 
-**E-maily k účtu:** české texty (`lib/auth-emails.ts`) posílá webhook na událost `send.magic_link` přes Cloudflare Email Service z `ucet@nutrimation.com` (`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_TOKEN`; nejvýš 200 e-mailů denně). Neon Auth má stejný účet nastavený jako SMTP (`smtp.mx.cloudflare.net:465`), jinak potvrzovací odkazy neumí. Webhook `https://nutrimation.com/api/neon-auth-webhook` se nastavuje v Neon Auth (*Settings → Better Auth → Webhooks*), přesměrování nenásleduje.
+**E-maily k účtu:** české texty (`lib/auth-emails.ts`) posílá webhook na událost `send.magic_link` přes Cloudflare Email Service z `ucet@nutrimation.com` (`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_TOKEN`; nejvýš 200 e-mailů denně). Neon Auth má stejný účet nastavený jako SMTP (`smtp.mx.cloudflare.net:465`), jinak potvrzovací odkazy neumí. Webhook `https://nutrimation.com/api/neon-auth-webhook` se nastavuje v Neon Auth (*Settings → Better Auth → Webhooks*), přesměrování nenásleduje. Timeout má 10 s; opakované doručení stejné události druhý e-mail nepošle (`lib/webhook-once.ts`).
 
 **Potvrzení zpětné vazby:** kdo do „Kdo jste“ napíše e-mail, dostane po založení issue potvrzení s jeho číslem ze `support@nutrimation.com` (`lib/feedback-confirm.ts`, stejné proměnné jako e-maily k účtu; nejvýš 100 denně na adresu, počítá se do společného stropu 200).
 
