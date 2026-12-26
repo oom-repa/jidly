@@ -7,8 +7,8 @@ Next.js 16 App Router + TypeScript + Tailwind 4, mobile-first PWA. Neon Postgres
 
 ## Data a oprávnění
 - Migrace ručně v `migrations/NNN_*.sql`, runner `scripts/migrate.mjs` (na Vercelu při produkčním buildu). `lib/schema.ts` zrcadlí migrace.
-- **Appka je v testovacím provozu** (mezi vývojem a ostrým provozem): v databázi jsou data skutečných testerů.
-  - Nasazenou migraci needitovat, každá změna schématu = nový soubor `migrations/NNN_*.sql`, který data zachová.
+- **Appka je v testovacím provozu** (mezi vývojem a ostrým provozem): v databázi jsou účty a zpětná vazba skutečných testerů, jinak jen předprodukční data.
+  - Do ostrého provozu se nedělají nové migrace: změna schématu se píše do `migrations/001_init.sql`. Runner ji na už založené databázi nespustí, takže se před nasazením buď ručně doplní, nebo se databáze smaže a vygeneruje znovu.
   - Hromadně mazat jen na výslovný pokyn majitele, po snapshotu: `npm run db:wipe-testers` (účty v `neon_auth`, `feedback` a ukázkové recepty zůstanou).
   - Do repa, seedu ani ukázek nepatří nic od testerů, jen vymyšlená data.
   - Štítek `před ostrým provozem` zůstává na věcech, bez kterých se testovat dá.

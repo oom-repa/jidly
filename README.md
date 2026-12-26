@@ -97,7 +97,7 @@ Appka se teprve zkouší. Může být chvíli nedostupná a data můžeme kdykol
 - `lib/llm/` – prompty, zod schémata, streamování (`anthropic.ts` na serveru, `client.ts` v prohlížeči), `normalize.ts`
 - `lib/recipe-page.ts` – načtení receptu z odkazu (kontrola adresy, schema.org JSON-LD, jinak text stránky); `lib/image-resize.ts` – zmenšení fotky v prohlížeči; `lib/impact.ts` – úspora v procentech, orientační kg za rok, souhrn úspor
 - `hooks/` – hlas (`useSpeech`), časovač, Wake Lock
-- `migrations/NNN_*.sql` + `scripts/migrate.mjs` – migrace (na Vercelu při produkčním buildu); `seed.sql` – 5 ukázkových receptů
+- `migrations/NNN_*.sql` + `scripts/migrate.mjs` – schéma databáze (na Vercelu při produkčním buildu; do ostrého provozu se mění přímo v `001_init.sql`, viz `CLAUDE.md`); `seed.sql` – 5 ukázkových receptů
 - `data/ingredients.json` – 186 běžných surovin pro našeptávač, z toho 10 základních potravin
 - `tests/*.test.ts` – `node --test`, databázi nepoužívají; `tests/db/` – dva uživatelé nad skutečným Postgresem, nikdo se nedostane k cizím datům
 
@@ -115,6 +115,8 @@ TEST_DATABASE_URL=postgresql://postgres@localhost:5432/test npm run test:db   # 
 ## Nasazení (Vercel)
 
 Projekt napojený na repo, framework **Next.js** (výslovně), region `fra1`, build command `npm run vercel-build`, Node 22, `DATABASE_URL` a `NEON_AUTH_BASE_URL` jako *sensitive*, `ANTHROPIC_API_KEY` jako sdílená proměnná týmu. V Neonu přidat produkční adresu do *Auth → trusted domains*. Postup: `PLAYBOOK.md` v `oom-repa/factory`.
+
+**Adresy:** appka běží jen na `https://nutrimation.com`. `www` a domény `nutrimation.cz`, `.cloud`, `.info`, `.online` a `.store` tam přesměrují pravidla v Cloudflare (*Rules → Redirect Rules*), `jidly.vercel.app` přesměruje `next.config.ts`.
 
 **Náhledy:** mají mít vlastní větev databáze s vlastním přihlášením. V prostředí Preview proto patří jiné `DATABASE_URL` a `NEON_AUTH_BASE_URL` než v produkci a `PREVIEW_DATABASE=1`, které na náhledech zapne migrace. Adresy `*.vercel.app` jsou povolené jen v Neon Auth náhledové větve.
 
